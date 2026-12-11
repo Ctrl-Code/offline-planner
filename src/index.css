@@ -1,0 +1,121 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary: 0 80 125; /* #00507D */
+  --on-primary: 255 255 255;
+  --surface: 247 249 254; /* #F7F9FE */
+  --card: 255 255 255; /* surface-container-lowest */
+  --card-head: 242 243 249; /* surface-container-low: grid header, hover */
+  --surface-container: 236 238 243;
+  --on-surface: 25 28 32;
+  --on-surface-variant: 64 71 79;
+  --outline: 112 120 129;
+  --outline-variant: 192 199 209;
+  --secondary-container: 201 226 254;
+  --on-secondary-container: 76 101 124;
+  --error: 186 26 26;
+  --error-container: 255 218 214;
+  --on-error-container: 147 0 10;
+  --warning-container: 255 219 204;
+  --on-warning-container: 53 16 0;
+  --inverse-surface: 45 49 53;
+  --inverse-on-surface: 239 241 246;
+  color-scheme: light;
+}
+.dark {
+  --primary: 148 204 255; /* #94CCFF */
+  --on-primary: 0 51 82;
+  --surface: 16 20 23; /* #101417 */
+  --card: 25 28 32; /* surface-container-low */
+  --card-head: 29 32 36; /* surface-container */
+  --surface-container: 29 32 36;
+  --on-surface: 224 226 232;
+  --on-surface-variant: 192 199 209;
+  --outline: 138 145 154;
+  --outline-variant: 64 71 79;
+  --secondary-container: 51 75 98;
+  --on-secondary-container: 162 187 213;
+  --error: 255 180 171;
+  --error-container: 147 0 10;
+  --on-error-container: 255 218 214;
+  --warning-container: 123 47 0;
+  --on-warning-container: 255 219 204;
+  --inverse-surface: 224 226 232;
+  --inverse-on-surface: 45 49 53;
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    @apply bg-surface font-sans text-on-surface antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--primary));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .icon-btn {
+    @apply grid h-9 w-9 shrink-0 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface disabled:opacity-35 disabled:hover:bg-transparent sm:h-8 sm:w-8;
+  }
+  .btn {
+    @apply min-h-9 rounded border border-outline px-3 py-1.5 text-label-lg text-primary transition-colors hover:bg-secondary-container/40 disabled:opacity-40;
+  }
+  .field {
+    @apply rounded-sm border border-outline bg-card px-1.5 py-0.5 font-mono text-mono-sm focus:border-primary;
+  }
+  .dialog {
+    @apply w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-outline-variant/60 bg-card p-6 text-body-md text-on-surface shadow-ambient backdrop:bg-black/40;
+  }
+  .checkbox {
+    @apply h-4 w-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-outline bg-card bg-center bg-no-repeat checked:border-primary checked:bg-primary disabled:cursor-default disabled:opacity-40;
+  }
+  .checkbox:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.5'%3E%3Cpath d='m3 8 3.5 3.5L13 5'/%3E%3C/svg%3E");
+  }
+}
+
+@media screen {
+  .dark .checkbox:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23003352' stroke-width='2.5'%3E%3Cpath d='m3 8 3.5 3.5L13 5'/%3E%3C/svg%3E");
+  }
+}
+@media (forced-colors: active) {
+  .checkbox {
+    appearance: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0ms !important;
+  }
+}
+
+@media print {
+  /* White paper, dark ink, whatever the theme. */
+  :root,
+  .dark {
+    --primary: 0 80 125;
+    --on-primary: 255 255 255;
+    --surface: 255 255 255;
+    --card: 255 255 255;
+    --card-head: 255 255 255;
+    --surface-container: 255 255 255;
+    --on-surface: 0 0 0;
+    --on-surface-variant: 51 51 51;
+    --outline: 85 85 85;
+    --outline-variant: 136 136 136;
+    --secondary-container: 201 226 254;
+    --on-secondary-container: 0 0 0;
+    color-scheme: light;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

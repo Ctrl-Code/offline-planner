@@ -1,0 +1,132 @@
+import { useEffect, useRef, useState } from 'react';
+import { monthGrid } from '../lib/dates';
+import { newId, setNote, type Planner } from '../lib/planner';
+import { formatDay, type Flash } from './format';
+
+interface Props {
+  month: string;
+  today: string;
+  planner: Planner;
+  disabled: boolean;
+  flash: Flash | null;
+  update: (fn: (p: Planner) => Planner, session?: string) => void;
+  openDay: (date: string) => void;
+}
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+export function MonthView({ month, today, planner, disabled, flash, update, openDay }: Props) {
+  // `focus` is off when undo/redo selects the date: focusing would swallow the next Ctrl+Z.
+  const [selection, setSelection] = useState<{ date: string; focus: boolean } | null>(null);
+  const selected = selection?.date ?? null;
+  const noteSession = useRef(newId()); // renewed on blur: one undo step per editing session
+  const editor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!flash) return;
+    setSelection({ date: flash.id, focus: false });
+    // after the editor has rendered
+    const frame = requestAnimationFrame(() => editor.current?.scrollIntoView({ block: 'center' }));
+    return () => cancelAnimationFrame(frame);
+  }, [flash]);
+  const weeks = monthGrid(month);
+  const note = selected ? (planner.notes[selected] ?? '') : '';
+
+  return (
+    <section aria-label="Month" className="mx-auto max-w-[69rem]">
+      <div className="overflow-hidden rounded-sm border border-outline-variant bg-card">
+      <table className="w-full table-fixed border-separate border-spacing-0">
+        <thead>
+          <tr>
+            {WEEKDAYS.map((d) => (
+              <th
+                key={d}
+                scope="col"
+                className="border-b border-r border-b-outline-variant border-r-outline-variant/60 bg-card-head py-3 text-label-md uppercase tracking-wider text-on-surface-variant last:border-r-0"
+              >
+                {d}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {weeks.map((week) => (
+            <tr key={week[0].date}>
+              {week.map(({ date, inMonth }) => {
+                const text = planner.notes[date];
+                const label = formatDay(date, { weekday: 'long', month: 'long', day: 'numeric' });
+                return (
+                  <td
+                    key={date}
+                    className={`border-b border-r border-outline-variant/60 p-0 align-top transition-colors last:border-r-0 [tr:last-child_&]:border-b-0 ${
+                      inMonth ? '' : 'text-on-surface-variant/80'
+                    } ${
+                      selected === date
+                        ? 'bg-secondary-container/60'
+                        : date === today
+                          ? 'bg-secondary-container/25 hover:bg-secondary-container/40'
+                          : 'hover:bg-card-head'
+                    } ${flash?.id === date ? 'outline outline-2 -outline-offset-2 outline-primary' : ''}`}
+                  >
+                    <div className="flex h-28 flex-col">
+                      <button
+                        type="button"
+                        onClick={() => openDay(date)}
+                        aria-label={`Open ${label}`}
+                        className={`m-1 flex h-6 min-w-6 items-center self-start rounded-sm font-mono text-mono-sm tabular-nums hover:underline sm:m-2 ${
+                          date === today ? 'justify-center bg-primary text-on-primary' : 'px-1 sm:px-0'
+                        }`}
+                      >
+                        {Number(date.slice(8))}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelection({ date, focus: true })}
+                        aria-label={`Notes for ${label}${text ? `: ${text}` : ', empty'}`}
+                        aria-pressed={selected === date}
+                        className="flex min-h-0 flex-1 flex-col overflow-hidden px-1 pb-1 text-left text-body-sm focus-visible:-outline-offset-2 sm:px-2 sm:pb-2"
+                      >
+                        <span className="hidden whitespace-pre-line sm:line-clamp-4 print:line-clamp-none">{text}</span>
+                        {text && <span aria-hidden className="ml-1 block h-1.5 w-1.5 rounded-full bg-primary sm:hidden" />}
+                      </button>
+                    </div>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      </div>
+
+      {selected && (
+        <div
+          ref={editor}
+          className={`mt-4 rounded-md border border-outline-variant/60 p-4 shadow-ambient transition-colors print:hidden ${
+            flash?.id === selected ? 'bg-secondary-container/50' : 'bg-card'
+          }`}
+        >
+          <div className="flex items-baseline justify-between">
+            <label htmlFor="month-note" className="text-label-lg">
+              Notes for {formatDay(selected)}
+            </label>
+            <button type="button" className="min-h-9 rounded px-2 text-label-md text-on-surface-variant hover:text-primary sm:min-h-0" onClick={() => setSelection(null)}>
+              Close
+            </button>
+          </div>
+          <textarea
+            id="month-note"
+            className="mt-2 h-28 w-full resize-y rounded border border-outline bg-card p-2 text-body-md focus:border-primary"
+            value={note}
+            disabled={disabled}
+            autoFocus={selection?.focus}
+            onBlur={() => (noteSession.current = newId())}
+            onChange={(e) => {
+              const text = e.target.value; // read now: edits can be replayed later
+              update((p) => setNote(p, selected, text), noteSession.current);
+            }}
+          />
+        </div>
+      )}
+    </section>
+  );
+}

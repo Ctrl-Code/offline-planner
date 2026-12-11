@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Offline daily and monthly planner" />
+    <meta name="theme-color" content="#F7F9FE" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Planner" />
+    <title>Planner</title>
+    <script>
+      // Apply the saved theme before first paint (no flash). Keep in sync with src/lib/theme.ts.
+      (function () {
+        var t;
+        try { t = localStorage.getItem('planner-theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.classList.toggle('dark', t === 'dark');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'dark' ? '#101417' : '#F7F9FE');
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
