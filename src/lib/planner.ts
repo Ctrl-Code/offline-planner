@@ -176,6 +176,14 @@ export function tasksForDay(p: Planner, date: string) {
   };
 }
 
+/** All tasks on a date (done or not): timed = has a time. */
+export function countTasks(p: Planner, date: string) {
+  let timed = 0;
+  let untimed = 0;
+  for (const t of p.tasks) if (t.date === date) t.time ? timed++ : untimed++;
+  return { timed, untimed };
+}
+
 // ---------- comparing versions ----------
 
 /** Same tasks and notes, ignoring `updatedAt` and key order. */

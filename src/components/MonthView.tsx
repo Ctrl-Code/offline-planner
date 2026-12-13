@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { monthGrid } from '../lib/dates';
-import { newId, setNote, type Planner } from '../lib/planner';
+import { countTasks, newId, setNote, type Planner } from '../lib/planner';
+import { Icon } from './Icon';
 import { formatDay, type Flash } from './format';
 
 interface Props {
@@ -53,6 +54,7 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
             <tr key={week[0].date}>
               {week.map(({ date, inMonth }) => {
                 const text = planner.notes[date];
+                const { timed, untimed } = countTasks(planner, date);
                 const label = formatDay(date, { weekday: 'long', month: 'long', day: 'numeric' });
                 return (
                   <td
@@ -68,6 +70,7 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
                     } ${flash?.id === date ? 'outline outline-2 -outline-offset-2 outline-primary' : ''}`}
                   >
                     <div className="flex h-28 flex-col">
+                      <div className="flex items-start justify-between">
                       <button
                         type="button"
                         onClick={() => openDay(date)}
@@ -78,6 +81,27 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
                       >
                         {Number(date.slice(8))}
                       </button>
+                      {(timed > 0 || untimed > 0) && (
+                        <span
+                          role="img"
+                          aria-label={[timed && `${timed} timed`, untimed && `${untimed} untimed`].filter(Boolean).join(', ') + ' tasks'}
+                          className="m-1 mt-1.5 flex items-center gap-1 font-mono text-mono-sm tabular-nums text-on-surface-variant sm:m-2 sm:gap-1.5"
+                        >
+                          {timed > 0 && (
+                            <span aria-hidden className="flex items-center gap-0.5">
+                              <Icon name="clock" className="hidden h-3.5 w-3.5 sm:block" />
+                              {timed}
+                            </span>
+                          )}
+                          {untimed > 0 && (
+                            <span aria-hidden className="flex items-center gap-0.5">
+                              <Icon name="list" className="hidden h-3.5 w-3.5 sm:block" />
+                              {untimed}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                      </div>
                       <button
                         type="button"
                         onClick={() => setSelection({ date, focus: true })}

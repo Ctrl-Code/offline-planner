@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTask, patchTask, decideLink, decideSync, emptyPlanner, moveTask, parsePlanner, rollover, sameData, serialize, tasksForDay, validatePlanner, type Planner, type Task } from './planner';
+import { addTask, patchTask, decideLink, decideSync, emptyPlanner, moveTask, parsePlanner, rollover, sameData, countTasks, serialize, tasksForDay, validatePlanner, type Planner, type Task } from './planner';
 
 const task = (over: Partial<Task> = {}): Task => ({
   id: over.id ?? Math.random().toString(36),
@@ -66,6 +66,17 @@ it('sorts untimed by creation, timed chronologically', () => {
   const { untimed, timed } = tasksForDay(p, '2026-12-11');
   expect(untimed.map((t) => t.id)).toEqual(['a', 'b']);
   expect(timed.map((t) => t.id)).toEqual(['t1', 't2']);
+});
+
+it('countTasks counts timed and untimed tasks of a date, done or not', () => {
+  const p = planner(1, [
+    task({ id: 'a' }),
+    task({ id: 'b', done: true }),
+    task({ id: 't', time: '09:00', done: true }),
+    task({ id: 'o', date: '2026-12-12', time: '10:00' }),
+  ]);
+  expect(countTasks(p, '2026-12-11')).toEqual({ timed: 1, untimed: 2 });
+  expect(countTasks(p, '2026-12-13')).toEqual({ timed: 0, untimed: 0 });
 });
 
 describe('newest wins', () => {
