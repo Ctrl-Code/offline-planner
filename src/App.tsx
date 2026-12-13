@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ArchiveDialog } from './components/ArchiveDialog';
 import { DataDialog } from './components/DataDialog';
 import { DayView } from './components/DayView';
 import { formatDay, formatMonth, formatStamp, type Flash } from './components/format';
@@ -6,10 +7,11 @@ import { Header, type View } from './components/Header';
 import { ListView } from './components/ListView';
 import { MonthView } from './components/MonthView';
 import { SyncDialog } from './components/SyncDialog';
-import { addDays, addMonths, todayISO } from './lib/dates';
+import { addMonths, clampToWindow, todayISO } from './lib/dates';
+import { inWindow } from './lib/list';
 import { isEmptyPlanner, serialize, trimLogs } from './lib/planner';
 import { History, type Outcome } from './lib/history';
-import { formatRoute, parseRoute, readRoute } from './lib/route';
+import { clampMonth, clampRoute, formatRoute, readRoute, stepDate, type Route } from './lib/route';
 import { downloadJSON, fileApiSupported, fileLinks, localStore } from './lib/storage';
 import { SyncEngine } from './lib/sync';
 import { currentTheme, setTheme, type Theme } from './lib/theme';
@@ -32,13 +34,17 @@ const isTyping = (t: EventTarget | null) =>
 export default function App() {
   const state = useSyncExternalStore(engine.subscribe, engine.getState);
   const [today, setToday] = useState(todayISO);
-  const [initial] = useState(() => readRoute(location));
+  const [initial] = useState(() => {
+    const r = readRoute(location);
+    return r && clampRoute(r, todayISO());
+  });
   const [view, setView] = useState<View>(initial?.view ?? 'day');
   const [date, setDate] = useState(initial?.view === 'day' ? initial.date : today);
   const [month, setMonth] = useState(() => (initial?.view === 'month' ? initial.date : addMonths(today, 0)));
   const [theme, setThemeState] = useState<Theme>(currentTheme);
   const [syncOpen, setSyncOpen] = useState(false);
   const [dataOpen, setDataOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const [flash, setFlash] = useState<Flash | null>(null);
   const [notice, setNotice] = useState<{ text: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -50,12 +56,15 @@ export default function App() {
     setTheme(next);
     setThemeState(next);
   };
+  const cur = view === 'day' ? date : month;
+  const canPrev = view !== 'list' && stepDate(view, cur, -1, today) !== cur;
+  const canNext = view !== 'list' && stepDate(view, cur, 1, today) !== cur;
   const step = (n: number) => {
-    if (view === 'day') setDate((d) => addDays(d, n));
-    else if (view === 'month') setMonth((m) => addMonths(m, n));
+    if (view === 'day') setDate((d) => stepDate('day', d, n, today));
+    else if (view === 'month') setMonth((m) => stepDate('month', m, n, today));
   };
   const openDay = (d: string) => {
-    setDate(d);
+    setDate(clampToWindow(d, today));
     setView('day');
   };
   // Same highlight as undo/redo navigation: DayView's TaskItem scrolls to and flashes it.
@@ -67,13 +76,16 @@ export default function App() {
   // Keep the URL in step with the view, and follow it on Back/Forward.
   useEffect(() => {
     const url = formatRoute(view === 'list' ? { view } : { view, date: view === 'day' ? date : month });
-    // Replace "/", invalid and old hash URLs so Back does not return to them.
-    if (location.hash || !parseRoute(location.pathname)) history.replaceState(null, '', url);
+    // Replace "/", invalid, out-of-window and old hash URLs so Back does not return to them.
+    const raw = readRoute(location);
+    if (location.hash || !raw || formatRoute(clampRoute(raw, todayRef.current)) !== formatRoute(raw)) history.replaceState(null, '', url);
     else if (location.pathname !== url) history.pushState(null, '', url);
   }, [view, date, month]);
   useEffect(() => {
     const onPop = () => {
-      const route = readRoute(location) ?? { view: 'day' as const, date: todayISO() };
+      const raw: Route = readRoute(location) ?? { view: 'day', date: todayISO() };
+      const route = clampRoute(raw, todayISO());
+      if (formatRoute(route) !== formatRoute(raw)) history.replaceState(null, '', formatRoute(route));
       setView(route.view);
       if (route.view !== 'list') (route.view === 'day' ? setDate : setMonth)(route.date);
     };
@@ -116,7 +128,7 @@ export default function App() {
     if (!outcome) return;
     setNotice({ text: outcome.message });
     const { at } = outcome;
-    if (!at) return;
+    if (!at || !inWindow(at.date, today)) return; // archived change: notice only, stay inside the window
     setView(at.view);
     if (at.view === 'day') setDate(at.date);
     else setMonth(addMonths(at.date, 0));
@@ -138,7 +150,7 @@ export default function App() {
   // Keyboard shortcuts (ignored while typing or in dialogs).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || isTyping(e.target) || syncOpen || dataOpen) return;
+      if (e.altKey || isTyping(e.target) || syncOpen || dataOpen || archiveOpen) return;
       const key = e.key.toLowerCase();
       if (e.ctrlKey || e.metaKey) {
         const isRedo = (key === 'z' && e.shiftKey) || (key === 'y' && e.ctrlKey && !e.shiftKey);
@@ -195,6 +207,8 @@ export default function App() {
         title={view === 'day' ? formatDay(date) : view === 'list' ? 'All tasks' : formatMonth(month)}
         view={view}
         setView={setView}
+        canPrev={canPrev}
+        canNext={canNext}
         onPrev={() => step(-1)}
         onNext={() => step(1)}
         onToday={() => (view === 'day' ? setDate(today) : setMonth(addMonths(today, 0)))} // hidden in list view
@@ -207,6 +221,7 @@ export default function App() {
         onImport={() => importRef.current?.click()}
         onLink={fileApiSupported ? () => setSyncOpen(true) : null}
         onDelete={() => setDataOpen(true)}
+        onArchive={() => setArchiveOpen(true)}
         canClean={canEdit}
         onCleanLogs={() => {
           undoLog.edit(trimLogs); // log-only change: no undo step (History.diff ignores logs)
@@ -295,7 +310,7 @@ export default function App() {
             flash={flash}
             update={(fn, session) => undoLog.edit(fn, session)}
             openDay={openDay}
-            goMonth={setMonth}
+            goMonth={(m) => setMonth(clampMonth(m, today))}
           />
         )}
       </main>
@@ -307,6 +322,14 @@ export default function App() {
         {notice && <span className="rounded bg-inverse-surface px-4 py-2 text-body-md text-inverse-on-surface shadow-ambient">{notice.text}</span>}
       </p>
 
+      <ArchiveDialog
+        open={archiveOpen}
+        onClose={() => setArchiveOpen(false)}
+        planner={state.planner}
+        today={today}
+        disabled={!canEdit}
+        update={(fn) => undoLog.edit(fn)}
+      />
       <DataDialog
         open={dataOpen}
         onClose={() => setDataOpen(false)}

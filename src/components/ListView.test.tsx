@@ -43,6 +43,13 @@ describe('ListView', () => {
     expect(screen.getAllByRole('heading').map((h) => h.id)).toEqual(['list-2026-12-01', `list-${today}`, 'list-2026-12-20']);
   });
 
+  it('hides archived (out-of-window) tasks', () => {
+    render(<ListView planner={plan(t('old', '2025-11-30'), t('now', today), t('far', '2028-01-01'))} today={today} openTask={() => {}} />);
+    expect(screen.queryByText('old')).toBeNull();
+    expect(screen.queryByText('far')).toBeNull();
+    screen.getByText('now');
+  });
+
   it('shows the empty state and unmounts cleanly without tasks', () => {
     const { unmount } = render(<ListView planner={emptyPlanner()} today={today} openTask={() => {}} />);
     screen.getByText('No tasks yet.');

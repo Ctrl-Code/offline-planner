@@ -12,7 +12,7 @@ interface Props {
 const fmt: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
 
 export function ListView({ planner, today, openTask }: Props) {
-  const groups = listTasks(planner);
+  const groups = listTasks(planner, today);
   const anchor = anchorDate(groups, today);
   const anchorRef = useRef<HTMLElement>(null);
   // Block body: scrollIntoView returns a Promise in newer browsers, and React would call it as the cleanup.

@@ -8,7 +8,7 @@ Offline-first daily and monthly planner (PWA). No backend: data lives in the bro
 npm install
 npm start         # build, then serve the installable production build on http://localhost:3011
 npm run dev       # dev server on http://localhost:3011 (also bound on 0.0.0.0); no manifest or service worker, so not installable
-npm test          # 126 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
+npm test          # 139 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
 npm run build     # type check + production build in dist/
 npm run preview   # serve dist/ on port 3011
 ```
@@ -61,6 +61,12 @@ A file that is not valid planner JSON is never overwritten; the app shows an err
 ## URLs
 
 `/day/2026-12-11`, `/month/2026-12` and `/list`. `/` and invalid paths show today; old `/#/day/…` links are redirected. Browser Back/Forward move between pages you viewed. Hosting needs to serve `index.html` for unknown paths (Vite dev, preview and the service worker do) and the app must be at the root of its origin.
+
+## Navigation window and Archive
+
+The planner is navigable only within 12 whole months either side of today's month (today 2026-12-11: 2025-12-01 to 2027-12-31). Prev/next buttons and arrow keys stop at the edges, Today/openDay/undo navigation and URLs clamp into the window (an out-of-window `/day/…` or `/month/…` URL is replaced by the nearest in-window one), and task date pickers and Previous/Tomorrow cannot move a task out of it. The List view shows only in-window tasks.
+
+Tasks dated outside the window are **archived** (computed, nothing is stored). Settings → **Archive** lists them by date with a **Delete** button each (undoable); undoing a change to an archived date only shows the notice. **Add sample tasks** in that dialog adds five `Sample: …` tasks outside the window (one undo step). Unfinished tasks before the window are still carried over to today as usual.
 
 ## Month view
 

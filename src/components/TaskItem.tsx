@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { addDays, isValidISODate, todayISO } from '../lib/dates';
+import { addDays, isValidISODate, plannerWindow, todayISO } from '../lib/dates';
 import { deleteTask, moveTask, newId, patchTask, trimTaskLog, type Planner, type Task } from '../lib/planner';
 import { formatDay, formatTime, type Flash } from './format';
 import { Icon } from './Icon';
@@ -25,6 +25,7 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
   const [dateDraft, setDateDraft] = useState<string | null>(null); // date picker open
   const timeSession = useRef(''); // one undo step per opening of the time picker
   const row = useRef<HTMLLIElement>(null);
+  const win = plannerWindow(todayISO()); // dates outside it are archived: never move a task there
   useEffect(() => {
     if (flash) row.current?.scrollIntoView({ block: 'center' });
   }, [flash]);
@@ -35,8 +36,9 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
 
   /** Stays on the current page; the status line says where the task went. */
   const moveTo = (date: string) => {
-    if (disabled || date === task.date || !isValidISODate(date)) return;
     const today = todayISO(); // read now: edits can be replayed later
+    const { first, last } = plannerWindow(today);
+    if (disabled || date === task.date || !isValidISODate(date) || date < first || date > last) return;
     const at = new Date().toISOString();
     update((p) => moveTask(p, task.id, date, today, at));
     const year = date.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' as const } : {};
@@ -139,6 +141,8 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
             type="date"
             className="field"
             value={dateDraft}
+            min={win.first}
+            max={win.last}
             autoFocus
             aria-label={`New date for ${task.title} (Enter to move, Escape to cancel)`}
             onChange={(e) => setDateDraft(e.target.value)}
@@ -169,7 +173,7 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
             <button
               type="button"
               className={btn}
-              disabled={disabled}
+              disabled={disabled || task.date <= win.first}
               onClick={() => moveTo(addDays(task.date, -1))}
               aria-label={`Move ${task.title} to previous day`}
             >
@@ -179,7 +183,7 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
             <button
               type="button"
               className={btn}
-              disabled={disabled}
+              disabled={disabled || task.date >= win.last}
               onClick={() => moveTo(addDays(task.date, 1))}
               aria-label={`Push ${task.title} to tomorrow`}
             >

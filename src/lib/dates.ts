@@ -49,3 +49,14 @@ export function monthGrid(iso: string): MonthCell[][] {
   } while (parseISODate(cursor).getMonth() === d.getMonth());
   return weeks;
 }
+
+/** The planner's visible range: 12 whole months either side of today's month (Dec 2026 -> Dec 2025 .. Dec 2027). Tasks outside it are archived. */
+export function plannerWindow(today: string) {
+  return { first: addMonths(today, -12), last: addDays(addMonths(today, 13), -1) };
+}
+
+/** Clamps an ISO date into the planner window. */
+export const clampToWindow = (iso: string, today: string) => {
+  const { first, last } = plannerWindow(today);
+  return iso < first ? first : iso > last ? last : iso;
+};

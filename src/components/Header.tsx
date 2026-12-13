@@ -21,6 +21,9 @@ interface Props {
   onImport: () => void;
   onLink: (() => void) | null;
   onDelete: () => void;
+  onArchive: () => void;
+  canPrev: boolean;
+  canNext: boolean;
   onCleanLogs: () => void;
   canClean: boolean;
 }
@@ -51,7 +54,7 @@ function ViewTabs({ view, setView }: { view: View; setView: (v: View) => void })
   );
 }
 
-function SettingsMenu({ onDelete, onCleanLogs, canClean }: { onDelete: () => void; onCleanLogs: () => void; canClean: boolean }) {
+function SettingsMenu({ onDelete, onArchive, onCleanLogs, canClean }: { onDelete: () => void; onArchive: () => void; onCleanLogs: () => void; canClean: boolean }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -89,6 +92,19 @@ function SettingsMenu({ onDelete, onCleanLogs, canClean }: { onDelete: () => voi
           </button>
         </div>
         <ul className="mt-4 flex flex-col gap-1">
+          <li>
+            <button
+              type="button"
+              className={`${item} text-on-surface`}
+              onClick={() => {
+                setOpen(false);
+                onArchive();
+              }}
+            >
+              <Icon name="archive" />
+              Archive
+            </button>
+          </li>
           <li>
             <button
               type="button"
@@ -159,13 +175,13 @@ export function Header(p: Props) {
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-4">
             {paged && (
             <div className="flex items-center gap-1 sm:gap-2">
-              <button type="button" className="icon-btn" onClick={p.onPrev} aria-label={`Previous ${unit}`}>
+              <button type="button" className="icon-btn" onClick={p.onPrev} disabled={!p.canPrev} aria-label={`Previous ${unit}`}>
                 <Icon name="chevronLeft" />
               </button>
               <button type="button" className="min-h-9 rounded px-2 py-1 text-label-lg hover:bg-surface-container sm:min-h-0" onClick={p.onToday}>
                 Today
               </button>
-              <button type="button" className="icon-btn" onClick={p.onNext} aria-label={`Next ${unit}`}>
+              <button type="button" className="icon-btn" onClick={p.onNext} disabled={!p.canNext} aria-label={`Next ${unit}`}>
                 <Icon name="chevronRight" />
               </button>
             </div>
@@ -192,7 +208,7 @@ export function Header(p: Props) {
               >
                 <Icon name={p.theme === 'dark' ? 'sun' : 'moon'} />
               </button>
-              <SettingsMenu onDelete={p.onDelete} onCleanLogs={p.onCleanLogs} canClean={p.canClean} />
+              <SettingsMenu onDelete={p.onDelete} onArchive={p.onArchive} onCleanLogs={p.onCleanLogs} canClean={p.canClean} />
             </div>
           </div>
           <div className="flex items-center gap-4">
