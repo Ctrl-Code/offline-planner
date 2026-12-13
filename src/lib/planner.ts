@@ -150,6 +150,16 @@ export const moveTask = (p: Planner, id: string, date: string, today: string, at
 
 export const deleteTask = (p: Planner, id: string): Planner => ({ ...p, tasks: p.tasks.filter((t) => t.id !== id) });
 
+const longLog = (t: Task) => (t.log?.length ?? 0) > 1;
+const trimmed = (t: Task): Task => ({ ...t, log: t.log!.slice(-1) });
+
+/** Keep only the last log entry of one task. Returns `p` itself if nothing changes. */
+export const trimTaskLog = (p: Planner, id: string): Planner =>
+  p.tasks.some((t) => t.id === id && longLog(t)) ? { ...p, tasks: p.tasks.map((t) => (t.id === id ? trimmed(t) : t)) } : p;
+
+/** Keep only the last log entry of every task. Returns `p` itself if nothing changes. */
+export const trimLogs = (p: Planner): Planner => (p.tasks.some(longLog) ? { ...p, tasks: p.tasks.map((t) => (longLog(t) ? trimmed(t) : t)) } : p);
+
 export function setNote(p: Planner, date: string, text: string): Planner {
   const notes = { ...p.notes };
   if (text) notes[date] = text;

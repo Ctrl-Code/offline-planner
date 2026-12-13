@@ -8,7 +8,7 @@ Offline-first daily and monthly planner (PWA). No backend: data lives in the bro
 npm install
 npm start         # build, then serve the installable production build on http://localhost:3011
 npm run dev       # dev server on http://localhost:3011 (also bound on 0.0.0.0); no manifest or service worker, so not installable
-npm test          # 110 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
+npm test          # 113 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
 npm run build     # type check + production build in dist/
 npm run preview   # serve dist/ on port 3011
 ```
@@ -66,7 +66,7 @@ A file that is not valid planner JSON is never overwritten; the app shows an err
 
 Header buttons cover add, delete, tick/untick, rename, time change, moves to another day, and month notes (one step per editing session). The app jumps to the day or month concerned and highlights the entry.
 
-- History is kept in memory only: a reload loses it. Import, linking a file and Delete data clear it.
+- History is kept in memory only: a reload loses it. Import, linking a file and Delete all data clear it.
 - Each step changes only its own task or note. If a sync has since changed what the step would revert, or removed the item, the step is dropped with a message.
 - Undoing something that leaves an unfinished task in the past carries it over to today at once.
 
@@ -78,13 +78,17 @@ Unfinished tasks from past days normally carry over to today. An unfinished task
 
 Carry-over is not counted as a change: it does not update "Last changed" and is not written to the file by itself, so a device that was off for days cannot look newer than the file just by opening. It reaches the file with your next real change.
 
-## Delete data
+## Delete data and clean logs
 
 The header shows **Last changed** with the time of the last real change to the data (not carry-over, day switching or theme).
 
-The bin button opens a dialog that removes all tasks and notes after saving a backup in this browser. **A linked sync file is emptied too, so your other devices receive the empty planner** (they do not make a backup of their own). Nothing is deleted if the backup cannot be saved, or the file cannot be read or written, is corrupt, or needs Reconnect.
+The Settings (hamburger) button at the right of the header opens a sidebar that slides in from the right (close it with the backdrop, Escape, the close button or by choosing an item). It has **Clean logs** (after a confirmation, trims every task's modification log to its last entry; written to the sync file but not an undo step) and **Delete all data**, which opens a dialog that removes all tasks and notes after saving a backup in this browser. **A linked sync file is emptied too, so your other devices receive the empty planner** (they do not make a backup of their own). Nothing is deleted if the backup cannot be saved, or the file cannot be read or written, is corrupt, or needs Reconnect.
 
 The same dialog lists the backups (including copies kept from unreadable saved data, and versions set aside by sync or linking as described above), each with **Download** and **Delete permanently**. A readable download can be restored with Import (it asks to confirm, since it is older than the current data). Permanent delete removes the app's stored copy; it is not a secure wipe and does not touch downloads or Syncthing's own versions. Clearing site data removes the backups.
+
+## Task info
+
+The info button on a task shows its fields and modification log. **Clear log** trims that log to its last entry (disabled when it has one entry or none). Like Clean logs it is saved to the sync file and is not an undo step.
 
 ## Browser limits
 

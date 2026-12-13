@@ -70,6 +70,12 @@
   .dialog {
     @apply w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-outline-variant/60 bg-card p-6 text-body-md text-on-surface shadow-ambient backdrop:bg-black/40;
   }
+  .drawer {
+    @apply fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(20rem,100vw)] max-w-none border-l border-outline-variant/60 bg-card p-6 text-body-md text-on-surface shadow-ambient backdrop:bg-black/40;
+  }
+  .drawer[open] {
+    animation: drawer-in 200ms ease-out;
+  }
   .checkbox {
     @apply h-4 w-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-outline bg-card bg-center bg-no-repeat checked:border-primary checked:bg-primary disabled:cursor-default disabled:opacity-40;
   }
@@ -88,11 +94,17 @@
     appearance: auto;
   }
 }
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
   ::after {
     transition-duration: 0ms !important;
+    animation-duration: 1ms !important;
   }
 }
 

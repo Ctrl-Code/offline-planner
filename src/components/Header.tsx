@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Theme } from '../lib/theme';
 import { Icon } from './Icon';
 import { InstallButton } from './InstallButton';
@@ -21,6 +21,8 @@ interface Props {
   onImport: () => void;
   onLink: (() => void) | null;
   onDelete: () => void;
+  onCleanLogs: () => void;
+  canClean: boolean;
 }
 
 function ViewTabs({ view, setView }: { view: View; setView: (v: View) => void }) {
@@ -45,6 +47,98 @@ function ViewTabs({ view, setView }: { view: View; setView: (v: View) => void })
         </button>
       ))}
     </nav>
+  );
+}
+
+function SettingsMenu({ onDelete, onCleanLogs, canClean }: { onDelete: () => void; onCleanLogs: () => void; canClean: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const sure = useRef<HTMLDialogElement>(null);
+  // Native modal <dialog>: focus moves in, is trapped, Escape closes, focus returns to the opener.
+  useEffect(() => {
+    if (open && !drawer.current?.open) drawer.current?.showModal();
+    if (!open) drawer.current?.close();
+  }, [open]);
+  useEffect(() => {
+    if (confirm && !sure.current?.open) sure.current?.showModal();
+    if (!confirm) sure.current?.close();
+  }, [confirm]);
+  const item =
+    'flex min-h-11 w-full items-center gap-3 rounded px-3 py-2 text-left text-label-lg hover:bg-surface-container focus-visible:bg-surface-container';
+  return (
+    <>
+      <button type="button" className="icon-btn" aria-label="Settings" title="Settings" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <Icon name="menu" />
+      </button>
+      <dialog
+        ref={drawer}
+        aria-labelledby="settings-title"
+        className="drawer"
+        onClose={() => setOpen(false)}
+        onClick={(e) => e.target === e.currentTarget && setOpen(false)} // backdrop
+        onKeyDown={(e) => e.stopPropagation()} // keep app shortcuts (arrows, N, M, T) from firing
+      >
+        <div className="flex items-center justify-between">
+          <h2 id="settings-title" className="font-headline text-title-lg">
+            Settings
+          </h2>
+          <button type="button" className="icon-btn" aria-label="Close settings" onClick={() => setOpen(false)}>
+            <Icon name="close" />
+          </button>
+        </div>
+        <ul className="mt-4 flex flex-col gap-1">
+          <li>
+            <button
+              type="button"
+              className={`${item} text-on-surface`}
+              disabled={!canClean}
+              onClick={() => {
+                setOpen(false);
+                setConfirm(true);
+              }}
+            >
+              <Icon name="redo" />
+              Clean logs
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={`${item} text-error hover:!bg-error-container/40`}
+              onClick={() => {
+                setOpen(false);
+                onDelete();
+              }}
+            >
+              <Icon name="trash" />
+              Delete all data
+            </button>
+          </li>
+        </ul>
+      </dialog>
+      <dialog ref={sure} onClose={() => setConfirm(false)} aria-labelledby="clean-title" className="dialog" onKeyDown={(e) => e.stopPropagation()}>
+        <h2 id="clean-title" className="font-headline text-title-lg">
+          Clean logs
+        </h2>
+        <p className="mt-2">Keep only the last log entry of every task? Older entries are removed and cannot be restored.</p>
+        <div className="mt-4 flex flex-wrap justify-between gap-2">
+          <button type="button" className="btn" onClick={() => setConfirm(false)}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn border-error text-error hover:bg-error-container/40"
+            onClick={() => {
+              setConfirm(false);
+              onCleanLogs();
+            }}
+          >
+            Clean logs
+          </button>
+        </div>
+      </dialog>
+    </>
   );
 }
 
@@ -87,15 +181,6 @@ export function Header(p: Props) {
               )}
               <button
                 type="button"
-                className="icon-btn hover:!bg-error-container/40 hover:!text-error"
-                onClick={p.onDelete}
-                aria-label="Delete data"
-                title="Delete data"
-              >
-                <Icon name="trash" />
-              </button>
-              <button
-                type="button"
                 className="icon-btn !text-primary hover:!bg-secondary-container/50"
                 onClick={p.toggleTheme}
                 aria-label={p.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
@@ -103,6 +188,7 @@ export function Header(p: Props) {
               >
                 <Icon name={p.theme === 'dark' ? 'sun' : 'moon'} />
               </button>
+              <SettingsMenu onDelete={p.onDelete} onCleanLogs={p.onCleanLogs} canClean={p.canClean} />
             </div>
           </div>
           <div className="flex items-center gap-4">

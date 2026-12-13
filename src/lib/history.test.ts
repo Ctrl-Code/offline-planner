@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { History } from './history';
-import { addTask, deleteTask, emptyPlanner, moveTask, patchTask, serialize, setNote, type Planner, type Task } from './planner';
+import { addTask, deleteTask, emptyPlanner, moveTask, patchTask, serialize, setNote, trimLogs, trimTaskLog, type Planner, type Task } from './planner';
 import { SyncEngine, type SyncFile } from './sync';
 
 const TODAY = '2026-12-11';
@@ -265,5 +265,41 @@ describe('log and undo', () => {
     const t = engine.getState().planner.tasks[0];
     expect(t.title).toBe('a');
     expect(t.log!.map((e) => e.action)).toEqual(['created', 'text edited', 'text edited']);
+  });
+});
+
+describe('trimming logs', () => {
+  const entries = [1, 2, 3].map((n) => ({ at: `2026-12-11T10:0${n}:00.000Z`, action: `a${n}` }));
+  const long = (id: string) => task(id, { log: entries });
+
+  it('trimLogs keeps the last entry of each task, touches nothing else, returns the same object if nothing to trim', () => {
+    const p: Planner = { ...emptyPlanner(), tasks: [long('a'), task('b', { log: [entries[0]] }), task('c')], notes: { x: 'n' } };
+    const out = trimLogs(p);
+    expect(out.tasks[0]).toEqual({ ...long('a'), log: [entries[2]] });
+    expect(out.tasks[1]).toBe(p.tasks[1]);
+    expect(out.tasks[2]).toBe(p.tasks[2]);
+    expect(out.notes).toBe(p.notes);
+    expect(trimLogs(out)).toBe(out);
+  });
+
+  it('trimTaskLog trims only that task; same object for short logs or unknown ids', () => {
+    const p: Planner = { ...emptyPlanner(), tasks: [long('a'), long('b')] };
+    const out = trimTaskLog(p, 'a');
+    expect(out.tasks[0].log).toEqual([entries[2]]);
+    expect(out.tasks[1]).toBe(p.tasks[1]);
+    expect(trimTaskLog(out, 'a')).toBe(out);
+    expect(trimTaskLog(p, 'nope')).toBe(p);
+  });
+
+  it('is written to the linked file, but is not an undo step', async () => {
+    history.edit((p) => ({ ...p, tasks: [long('a')] }));
+    await idle();
+    const undoable = history.canUndo;
+    history.edit(trimLogs);
+    await idle();
+    expect(JSON.parse(file.content).tasks[0].log).toEqual([entries[2]]);
+    expect(history.canUndo).toBe(undoable); // the setup edit above counts; trimming adds nothing
+    history.edit(trimLogs); // nothing left to trim
+    expect(history.canUndo).toBe(undoable);
   });
 });

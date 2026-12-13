@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { addDays, isValidISODate, todayISO } from '../lib/dates';
-import { deleteTask, moveTask, newId, patchTask, type Planner, type Task } from '../lib/planner';
+import { deleteTask, moveTask, newId, patchTask, trimTaskLog, type Planner, type Task } from '../lib/planner';
 import { formatDay, formatTime, type Flash } from './format';
 import { Icon } from './Icon';
 import { TaskInfoDialog } from './TaskInfoDialog';
@@ -202,6 +202,7 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
         task={task}
         disabled={disabled}
         onClose={() => setInfo(false)}
+        onClearLog={() => update((p) => trimTaskLog(p, task.id))}
         onDelete={() => {
           setInfo(false);
           update((p) => deleteTask(p, task.id));

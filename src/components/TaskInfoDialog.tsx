@@ -7,9 +7,10 @@ interface Props {
   disabled: boolean;
   onClose: () => void;
   onDelete: () => void;
+  onClearLog: () => void;
 }
 
-export function TaskInfoDialog({ open, task, disabled, onClose, onDelete }: Props) {
+export function TaskInfoDialog({ open, task, disabled, onClose, onDelete, onClearLog }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (open && !ref.current?.open) ref.current?.showModal();
@@ -37,6 +38,9 @@ export function TaskInfoDialog({ open, task, disabled, onClose, onDelete }: Prop
       <div className="mt-4 flex flex-wrap justify-between gap-2">
         <button type="button" className="btn" onClick={onClose}>
           Close
+        </button>
+        <button type="button" className="btn" disabled={disabled || (task.log?.length ?? 0) <= 1} onClick={onClearLog}>
+          Clear log
         </button>
         <button type="button" className="btn border-error text-error hover:bg-error-container/40" disabled={disabled} onClick={onDelete}>
           Delete

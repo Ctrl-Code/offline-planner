@@ -6,7 +6,7 @@ import { Header, type View } from './components/Header';
 import { MonthView } from './components/MonthView';
 import { SyncDialog } from './components/SyncDialog';
 import { addDays, addMonths, todayISO } from './lib/dates';
-import { isEmptyPlanner, serialize } from './lib/planner';
+import { isEmptyPlanner, serialize, trimLogs } from './lib/planner';
 import { History, type Outcome } from './lib/history';
 import { formatRoute, parseRoute, readRoute } from './lib/route';
 import { downloadJSON, fileApiSupported, fileLinks, localStore } from './lib/storage';
@@ -197,6 +197,11 @@ export default function App() {
         onImport={() => importRef.current?.click()}
         onLink={fileApiSupported ? () => setSyncOpen(true) : null}
         onDelete={() => setDataOpen(true)}
+        canClean={canEdit}
+        onCleanLogs={() => {
+          undoLog.edit(trimLogs); // log-only change: no undo step (History.diff ignores logs)
+          setNotice({ text: 'Logs cleaned.' });
+        }}
       />
       <input
         ref={importRef}
