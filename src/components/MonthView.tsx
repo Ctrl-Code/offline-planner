@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { addMonths, monthGrid } from '../lib/dates';
+import { addMonths, clampToWindow, monthGrid, plannerWindow } from '../lib/dates';
 import { countTasks, nearestMonthWithTasks, newId, setNote, type Planner } from '../lib/planner';
 import { Icon } from './Icon';
 import { formatDay, type Flash } from './format';
@@ -33,12 +33,12 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
   const weeks = monthGrid(month);
   const ym = month.slice(0, 7);
   const [year, mon] = ym.split('-').map(Number);
-  const go = (y: number, m: number) => goMonth(`${y}-${String(m).padStart(2, '0')}-01`);
-  const thisYear = Number(today.slice(0, 4));
-  const years = new Set([year, ...Array.from({ length: 11 }, (_, i) => thisYear - 5 + i), ...planner.tasks.map((t) => Number(t.date.slice(0, 4)))]);
-  const sel = 'min-h-9 rounded border border-outline bg-card px-2 text-body-md focus:border-primary';
+  const win = plannerWindow(today);
+  const go = (y: number, m: number) => goMonth(clampToWindow(`${y}-${String(m).padStart(2, '0')}-01`, today));
+  const inWindow = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}` >= win.first.slice(0, 7) && `${y}-${String(m).padStart(2, '0')}` <= win.last.slice(0, 7);
+  const years = Array.from({ length: Number(win.last.slice(0, 4)) - Number(win.first.slice(0, 4)) + 1 }, (_, i) => Number(win.first.slice(0, 4)) + i);
   const jump = (dir: -1 | 1) => {
-    const hit = nearestMonthWithTasks(planner, month, dir);
+    const hit = nearestMonthWithTasks(planner, month, dir, win);
     if (!hit) return null;
     const d = `${hit.month}-01`;
     const name = `${formatDay(d, { month: 'short' })} ${hit.month.slice(0, 4)}`;
@@ -48,7 +48,7 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
         type="button"
         onClick={() => goMonth(d)}
         aria-label={`${dir < 0 ? 'Previous' : 'Next'} month with tasks: ${full}, ${hit.count} ${hit.count === 1 ? 'task' : 'tasks'}`}
-        className={`flex min-h-9 items-center gap-1 rounded px-2 text-label-md text-primary hover:bg-card-head ${dir < 0 ? '' : 'ml-auto'}`}
+        className="flex min-h-9 items-center gap-1 rounded px-2 text-label-md text-primary hover:bg-card-head"
       >
         {dir < 0 && <Icon name="chevronLeft" />}
         <span className="tabular-nums">{name} · {hit.count}</span>
@@ -56,22 +56,29 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
       </button>
     );
   };
+  const prev = jump(-1);
+  const next = jump(1);
   const note = selected ? (planner.notes[selected] ?? '') : '';
 
   return (
     <section aria-label="Month" className="mx-auto max-w-[69rem]">
       <div className="overflow-hidden rounded-sm border border-outline-variant bg-card">
       <div className="flex flex-wrap items-center gap-2 border-b border-outline-variant bg-card-head px-2 py-2 print:hidden">
-        {jump(-1)}
-        <select aria-label="Month" className={sel} value={mon} onChange={(e) => go(year, Number(e.target.value))}>
+        <select aria-label="Month" className="select" value={mon} onChange={(e) => go(year, Number(e.target.value))}>
           {Array.from({ length: 12 }, (_, i) => (
-            <option key={i} value={i + 1}>{formatDay(addMonths(`${year}-01-01`, i), { month: 'long' })}</option>
+            <option key={i} value={i + 1} disabled={!inWindow(year, i + 1)}>{formatDay(addMonths(`${year}-01-01`, i), { month: 'long' })}</option>
           ))}
         </select>
-        <select aria-label="Year" className={sel} value={year} onChange={(e) => go(Number(e.target.value), mon)}>
-          {[...years].sort().map((y) => <option key={y}>{y}</option>)}
+        <select aria-label="Year" className="select" value={year} onChange={(e) => go(Number(e.target.value), mon)}>
+          {years.map((y) => <option key={y}>{y}</option>)}
         </select>
-        {jump(1)}
+        {(prev || next) && (
+          <div className="ml-auto flex items-center">
+            {prev}
+            {prev && next && <span role="separator" aria-orientation="vertical" className="mx-1 h-5 w-px bg-outline-variant" />}
+            {next}
+          </div>
+        )}
       </div>
       <table className="w-full table-fixed border-separate border-spacing-0">
         <thead>

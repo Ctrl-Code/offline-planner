@@ -200,4 +200,9 @@ describe('nearestMonthWithTasks', () => {
     expect(nearestMonthWithTasks(p, '2025-11-01', -1)).toBeNull();
     expect(nearestMonthWithTasks(emptyPlanner(), '2026-12-01', 1)).toBeNull();
   });
+  it('ignores months outside the bound', () => {
+    const within = { first: '2026-05-01', last: '2027-01-31' };
+    expect(nearestMonthWithTasks(p, '2026-10-15', -1, within)).toBeNull();
+    expect(nearestMonthWithTasks(p, '2026-10-15', 1, within)).toBeNull();
+  });
 });

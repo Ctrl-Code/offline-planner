@@ -8,7 +8,7 @@ Offline-first daily and monthly planner (PWA). No backend: data lives in the bro
 npm install
 npm start         # build, then serve the installable production build on http://localhost:3011
 npm run dev       # dev server on http://localhost:3011 (also bound on 0.0.0.0); no manifest or service worker, so not installable
-npm test          # 139 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
+npm test          # 144 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
 npm run build     # type check + production build in dist/
 npm run preview   # serve dist/ on port 3011
 ```
