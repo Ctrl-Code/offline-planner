@@ -24,7 +24,8 @@ export function DayView({ date, planner, disabled, inputRef, flash, update, noti
     if (!parsed.title || disabled) return;
     // built once: a replayed edit must keep the same id
     const task = { id: newId(), title: parsed.title, time: parsed.time, date, done: false, carriedOver: false, createdAt: Date.now() };
-    update((p) => addTask(p, task));
+    const at = new Date().toISOString();
+    update((p) => addTask(p, task, at));
     setText('');
   };
 

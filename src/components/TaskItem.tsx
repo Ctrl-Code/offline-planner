@@ -3,6 +3,7 @@ import { addDays, isValidISODate, todayISO } from '../lib/dates';
 import { deleteTask, moveTask, newId, patchTask, type Planner, type Task } from '../lib/planner';
 import { formatDay, formatTime, type Flash } from './format';
 import { Icon } from './Icon';
+import { TaskInfoDialog } from './TaskInfoDialog';
 
 interface Props {
   task: Task;
@@ -20,19 +21,24 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.title);
   const [pickingTime, setPickingTime] = useState(false);
+  const [info, setInfo] = useState(false);
   const [dateDraft, setDateDraft] = useState<string | null>(null); // date picker open
   const timeSession = useRef(''); // one undo step per opening of the time picker
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (flash) row.current?.scrollIntoView({ block: 'center' });
   }, [flash]);
-  const patch = (p: Partial<Task>, session?: string) => update((pl) => patchTask(pl, task.id, p), session);
+  const patch = (p: Partial<Task>, session?: string) => {
+    const at = new Date().toISOString(); // read now: edits can be replayed later
+    update((pl) => patchTask(pl, task.id, p, at), session);
+  };
 
   /** Stays on the current page; the status line says where the task went. */
   const moveTo = (date: string) => {
     if (disabled || date === task.date || !isValidISODate(date)) return;
     const today = todayISO(); // read now: edits can be replayed later
-    update((p) => moveTask(p, task.id, date, today));
+    const at = new Date().toISOString();
+    update((p) => moveTask(p, task.id, date, today, at));
     const year = date.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' as const } : {};
     const where = formatDay(date, { weekday: 'short', month: 'short', day: 'numeric', ...year });
     const stays = date < today && !task.done ? ' It stays there: past days do not carry it over once moved.' : '';
@@ -184,14 +190,23 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
         )}
         <button
           type="button"
-          className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-error-container/40 hover:text-error disabled:opacity-40 sm:h-6 sm:w-6"
-          disabled={disabled}
-          onClick={() => update((p) => deleteTask(p, task.id))}
-          aria-label={`Delete ${task.title}`}
+          className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary sm:h-6 sm:w-6"
+          onClick={() => setInfo(true)}
+          aria-label="Task info"
         >
-          <Icon name="close" className="h-4 w-4" />
+          <Icon name="info" className="h-4 w-4" />
         </button>
       </span>
+      <TaskInfoDialog
+        open={info}
+        task={task}
+        disabled={disabled}
+        onClose={() => setInfo(false)}
+        onDelete={() => {
+          setInfo(false);
+          update((p) => deleteTask(p, task.id));
+        }}
+      />
     </li>
   );
 }

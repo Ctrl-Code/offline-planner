@@ -11,6 +11,14 @@ export interface Task {
   createdAt: number;
   /** Deliberately moved to a past day: rollover leaves it there. */
   pinned?: boolean;
+  /** Modification log, oldest first. Absent in older files. */
+  log?: LogEntry[];
+}
+
+export interface LogEntry {
+  at: string; // ISO timestamp, taken when the edit was made
+  action: string;
+  [detail: string]: unknown;
 }
 
 export interface Planner {
@@ -44,6 +52,8 @@ function taskError(t: unknown, i: number): string | null {
   if (typeof t.carriedOver !== 'boolean') return `${at}.carriedOver must be a boolean`;
   if (t.pinned !== undefined && typeof t.pinned !== 'boolean') return `${at}.pinned must be a boolean`;
   if (typeof t.createdAt !== 'number' || !Number.isFinite(t.createdAt)) return `${at}.createdAt must be a number`;
+  if (t.log !== undefined && !(Array.isArray(t.log) && t.log.every((e) => isObj(e) && typeof e.at === 'string' && typeof e.action === 'string')))
+    return `${at}.log must be an array of {at, action}`;
   return null;
 }
 
@@ -63,8 +73,8 @@ export function validatePlanner(data: unknown): { ok: true; planner: Planner } |
     const task = t as unknown as Task;
     if (ids.has(task.id)) return fail(`duplicate task id ${task.id}`);
     ids.add(task.id);
-    const { id, title, date, time, done, carriedOver, createdAt, pinned } = task;
-    tasks.push({ id, title, date, time, done, carriedOver, createdAt, ...(pinned && { pinned }) });
+    const { id, title, date, time, done, carriedOver, createdAt, pinned, log } = task;
+    tasks.push({ id, title, date, time, done, carriedOver, createdAt, ...(pinned && { pinned }), ...(log && { log }) });
   }
   const notes: Record<string, string> = {};
   for (const [k, v] of Object.entries(data.notes)) {
@@ -86,22 +96,56 @@ export function parsePlanner(text: string) {
 
 // ---------- pure edits (return the same object when nothing changes) ----------
 
-export function rollover(p: Planner, today: string): Planner {
+const withLog = (t: Task, ...entries: LogEntry[]): Task => ({ ...t, log: [...(t.log ?? []), ...entries] });
+
+/** Not a user edit: callers do not bump `updatedAt`, but the task's own log records it. */
+export function rollover(p: Planner, today: string, at = new Date().toISOString()): Planner {
   const due = (t: Task) => !t.done && !t.pinned && t.date < today;
   if (!p.tasks.some(due)) return p;
-  return { ...p, tasks: p.tasks.map((t) => (due(t) ? { ...t, date: today, carriedOver: true } : t)) };
+  return {
+    ...p,
+    tasks: p.tasks.map((t) => (due(t) ? withLog({ ...t, date: today, carriedOver: true }, { at, action: 'carried over', from: t.date, to: today }) : t)),
+  };
 }
 
-export const addTask = (p: Planner, task: Task): Planner => ({ ...p, tasks: [...p.tasks, task] });
+// `at` (ISO time) is always passed in: an edit may be replayed later and must log when it was made.
+export const addTask = (p: Planner, task: Task, at: string): Planner => ({
+  ...p,
+  tasks: [...p.tasks, task.log ? task : withLog(task, { at, action: 'created' })], // a restored task keeps its log
+});
 
-export function patchTask(p: Planner, id: string, patch: Partial<Omit<Task, 'id'>>): Planner {
-  return { ...p, tasks: p.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) };
+export function patchTask(p: Planner, id: string, patch: Partial<Omit<Task, 'id'>>, at: string): Planner {
+  const entries = (t: Task): LogEntry[] => {
+    const e: LogEntry[] = [];
+    if (patch.title !== undefined && patch.title !== t.title) e.push({ at, action: 'text edited', from: t.title, to: patch.title });
+    if (patch.time !== undefined && patch.time !== t.time) e.push({ at, action: 'time changed', from: t.time, to: patch.time });
+    if (patch.done !== undefined && patch.done !== t.done) e.push({ at, action: patch.done ? 'marked done' : 'marked not done' });
+    if (patch.date !== undefined && patch.date !== t.date) e.push({ at, action: 'moved', from: t.date, to: patch.date });
+    return e;
+  };
+  return {
+    ...p,
+    tasks: p.tasks.map((t) => {
+      if (t.id !== id) return t;
+      const next = withLog({ ...t, ...patch }, ...entries(t));
+      const [last, prev] = [next.log!.at(-1), next.log!.at(-2)];
+      // dragging a time picker is one change: fold it into the previous entry
+      if (last?.action === 'time changed' && prev?.action === 'time changed' && prev.to === last.from) {
+        next.log = [...next.log!.slice(0, -2), { ...last, from: prev.from }];
+      }
+      return next;
+    }),
+  };
 }
 
 /** A move by the user. An unfinished task moved into the past is pinned there; any other move unpins. */
-export const moveTask = (p: Planner, id: string, date: string, today: string): Planner => ({
+export const moveTask = (p: Planner, id: string, date: string, today: string, at: string): Planner => ({
   ...p,
-  tasks: p.tasks.map((t) => (t.id === id ? { ...t, date, carriedOver: false, pinned: (date < today && !t.done) || undefined } : t)),
+  tasks: p.tasks.map((t) =>
+    t.id === id
+      ? withLog({ ...t, date, carriedOver: false, pinned: (date < today && !t.done) || undefined }, { at, action: 'moved', from: t.date, to: date })
+      : t,
+  ),
 });
 
 export const deleteTask = (p: Planner, id: string): Planner => ({ ...p, tasks: p.tasks.filter((t) => t.id !== id) });
@@ -128,7 +172,8 @@ export function tasksForDay(p: Planner, date: string) {
 export const sameData = (a: Planner, b: Planner) => {
   const key = (p: Planner) => {
     const r = parsePlanner(serialize(p)); // rebuilds objects in the validator's key order
-    return JSON.stringify(r.ok ? [r.planner.tasks, r.planner.notes] : p);
+    // the log records when edits happened, so two devices may differ only in it
+    return JSON.stringify(r.ok ? [r.planner.tasks.map(({ log, ...t }) => t), r.planner.notes] : p);
   };
   return key(a) === key(b);
 };

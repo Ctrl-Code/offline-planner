@@ -17,7 +17,8 @@ export interface Outcome {
 }
 
 // Both sides, because `pinned` is optional.
-const keysOf = (a: Task, b: Task) => Object.keys({ ...a, ...b }) as (keyof Task)[];
+// The log is not part of what undo compares or restores: undoing is itself a logged modification.
+const keysOf = (a: Task, b: Task) => (Object.keys({ ...a, ...b }) as (keyof Task)[]).filter((k) => k !== 'log');
 const equal = (a: Task | string | null, b: Task | string | null) =>
   a && b && typeof a === 'object' && typeof b === 'object' ? keysOf(a, b).every((k) => a[k] === b[k]) : a === b;
 
@@ -41,19 +42,19 @@ function diff(a: Planner, b: Planner): Change | null {
  * Edit taking the affected item from `before` to `after`. Does nothing if the item is missing or
  * no longer holds the `before` values. A rollover since then does not count as a change.
  */
-export function transition(c: Change): Edit {
+export function transition(c: Change, at = new Date().toISOString()): Edit {
   return (p) => {
     if (c.kind === 'note') return (p.notes[c.date] ?? '') === c.before ? setNote(p, c.date, c.after) : p;
     const { id, before, after } = c;
     const cur = p.tasks.find((t) => t.id === id);
-    if (!before) return !cur && after ? addTask(p, after) : p;
+    if (!before) return !cur && after ? addTask(p, after, at) : p;
     if (!cur) return p;
     const rolled = !before.done && !before.pinned && cur.carriedOver && cur.date > before.date;
     const expected = rolled ? { ...before, date: cur.date, carriedOver: true } : before;
     if (!after) return equal(cur, expected) ? deleteTask(p, id) : p;
     const keys = keysOf(before, after).filter((k) => before[k] !== after[k] || (rolled && (k === 'date' || k === 'carriedOver')));
     if (keys.some((k) => cur[k] !== expected[k])) return p;
-    return patchTask(p, id, Object.fromEntries(keys.map((k) => [k, after[k]])));
+    return patchTask(p, id, Object.fromEntries(keys.map((k) => [k, after[k]])), at);
   };
 }
 

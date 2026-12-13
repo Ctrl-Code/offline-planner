@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideLink, decideSync, emptyPlanner, moveTask, parsePlanner, rollover, sameData, serialize, tasksForDay, validatePlanner, type Planner, type Task } from './planner';
+import { addTask, patchTask, decideLink, decideSync, emptyPlanner, moveTask, parsePlanner, rollover, sameData, serialize, tasksForDay, validatePlanner, type Planner, type Task } from './planner';
 
 const task = (over: Partial<Task> = {}): Task => ({
   id: over.id ?? Math.random().toString(36),
@@ -112,12 +112,12 @@ describe('pinned tasks', () => {
 describe('moveTask to any date', () => {
   it('pins an unfinished task moved into the past, not a finished one; a later move unpins', () => {
     const p = planner(1, [task({ id: 'open' }), task({ id: 'done', done: true })]);
-    const past = moveTask(moveTask(p, 'open', '2026-11-01', '2026-12-11'), 'done', '2026-11-01', '2026-12-11');
+    const past = moveTask(moveTask(p, 'open', '2026-11-01', '2026-12-11', '2026-12-11T10:00:00.000Z'), 'done', '2026-11-01', '2026-12-11', '2026-12-11T10:00:00.000Z');
     expect(past.tasks.map((t) => [t.id, t.date, t.pinned])).toEqual([
       ['open', '2026-11-01', true],
       ['done', '2026-11-01', undefined],
     ]);
-    const later = moveTask(past, 'open', '2027-01-11', '2026-12-11');
+    const later = moveTask(past, 'open', '2027-01-11', '2026-12-11', '2026-12-11T10:00:00.000Z');
     expect(later.tasks[0]).toMatchObject({ date: '2027-01-11', carriedOver: false });
     expect(later.tasks[0].pinned).toBeUndefined();
   });
@@ -128,4 +128,46 @@ it('sameData ignores updatedAt and key order', () => {
   const reordered = Object.fromEntries(Object.entries(t).reverse()) as unknown as Task;
   expect(sameData(planner(1, [t]), planner(2, [reordered]))).toBe(true);
   expect(sameData(planner(1, [t]), planner(1, [{ ...t, title: 'y' }]))).toBe(false);
+});
+
+describe('task log', () => {
+  const T1 = '2026-12-11T10:00:00.000Z';
+  const T2 = '2026-12-11T11:00:00.000Z';
+  const logOf = (p: Planner) => p.tasks[0].log;
+
+  it('records create, edit, time, done, move with the given timestamps', () => {
+    let p = addTask(planner(1), task({ id: 'a', title: 'x' }), T1);
+    p = patchTask(p, 'a', { title: 'y' }, T2);
+    p = patchTask(p, 'a', { time: '09:00' }, T2);
+    p = patchTask(p, 'a', { done: true }, T2);
+    p = patchTask(p, 'a', { done: false }, T2);
+    p = moveTask(p, 'a', '2026-12-12', '2026-12-11', T2);
+    expect(logOf(p)).toEqual([
+      { at: T1, action: 'created' },
+      { at: T2, action: 'text edited', from: 'x', to: 'y' },
+      { at: T2, action: 'time changed', from: null, to: '09:00' },
+      { at: T2, action: 'marked done' },
+      { at: T2, action: 'marked not done' },
+      { at: T2, action: 'moved', from: '2026-12-11', to: '2026-12-12' },
+    ]);
+  });
+  it('folds consecutive time changes into one entry', () => {
+    let p = addTask(planner(1), task({ id: 'a' }), T1);
+    for (const time of ['09:00', '09:05', '09:10']) p = patchTask(p, 'a', { time }, T2);
+    expect(logOf(p)!.slice(1)).toEqual([{ at: T2, action: 'time changed', from: null, to: '09:10' }]);
+  });
+  it('rollover logs the carry-over', () => {
+    const p = rollover(planner(1, [task({ id: 'a', date: '2026-12-01' })]), '2026-12-11', T2);
+    expect(logOf(p)).toEqual([{ at: T2, action: 'carried over', from: '2026-12-01', to: '2026-12-11' }]);
+    expect(p.updatedAt).toBe(1);
+  });
+  it('is optional in files, kept when present, rejected when malformed; sameData ignores it', () => {
+    const old = validatePlanner(planner(1, [task({ id: 'a' })]));
+    expect(old.ok && 'log' in old.planner.tasks[0]).toBe(false);
+    const withLog = planner(1, [task({ id: 'a', log: [{ at: T1, action: 'created' }] })]);
+    const r = parsePlanner(serialize(withLog));
+    expect(r.ok && r.planner.tasks[0].log).toEqual([{ at: T1, action: 'created' }]);
+    expect(validatePlanner(planner(1, [task({ log: [{ at: 1 }] as never })])).ok).toBe(false);
+    expect(sameData(withLog, planner(1, [task({ id: 'a' })]))).toBe(true);
+  });
 });

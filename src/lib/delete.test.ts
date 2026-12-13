@@ -63,7 +63,7 @@ async function setup({ linked = true, granted = true } = {}) {
   return engine;
 }
 const idle = (e: SyncEngine) => vi.waitFor(() => expect(e.busy).toBe(false));
-const add = (e: SyncEngine, id: string) => e.update((p) => addTask(p, task(id)));
+const add = (e: SyncEngine, id: string) => e.update((p) => addTask(p, task(id), '2026-12-11T10:00:00.000Z'));
 const tasks = (e: SyncEngine) => e.getState().planner.tasks.map((t) => t.id);
 
 describe('delete all', () => {
@@ -81,7 +81,7 @@ describe('delete all', () => {
   it('keeps one backup when only the key order differs from the file', async () => {
     const engine = await setup();
     const { id, ...rest } = task('a');
-    engine.update((p) => addTask(p, { ...rest, id }));
+    engine.update((p) => addTask(p, { ...rest, id }, '2026-12-11T10:00:00.000Z'));
     await engine.deleteAll();
     expect(backups).toHaveLength(1);
   });

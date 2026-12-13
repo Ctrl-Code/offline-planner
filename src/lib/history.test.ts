@@ -23,8 +23,8 @@ let history: History;
 const planner = () => engine.getState().planner;
 const get = (id: string) => planner().tasks.find((t) => t.id === id);
 const idle = () => vi.waitFor(() => expect(engine.busy).toBe(false));
-const add = (t: Task) => history.edit((p) => addTask(p, t));
-const patch = (id: string, over: Partial<Task>, session?: string) => history.edit((p) => patchTask(p, id, over), session);
+const add = (t: Task) => history.edit((p) => addTask(p, t, '2026-12-11T10:00:00.000Z'));
+const patch = (id: string, over: Partial<Task>, session?: string) => history.edit((p) => patchTask(p, id, over, '2026-12-11T10:00:00.000Z'), session);
 const del = (id: string) => history.edit((p) => deleteTask(p, id));
 const note = (text: string, session: string) => history.edit((p) => setNote(p, TODAY, text), session);
 
@@ -59,7 +59,8 @@ beforeEach(async () => {
 
 describe('undo and redo', () => {
   it('reverses and repeats add, tick, rename, time, push and delete', () => {
-    const states = [planner().tasks];
+    const fields = () => planner().tasks.map(({ log, ...t }) => t); // undo is logged, so logs differ
+    const states = [fields()];
     const edits = [
       () => add(task('a')),
       () => patch('a', { done: true }),
@@ -71,16 +72,16 @@ describe('undo and redo', () => {
     ];
     for (const e of edits) {
       e();
-      states.push(planner().tasks);
+      states.push(fields());
     }
     for (let i = edits.length - 1; i >= 0; i--) {
       history.undo();
-      expect(planner().tasks).toEqual(states[i]);
+      expect(fields()).toEqual(states[i]);
     }
     expect(history.canUndo).toBe(false);
     for (let i = 1; i <= edits.length; i++) {
       history.redo();
-      expect(planner().tasks).toEqual(states[i]);
+      expect(fields()).toEqual(states[i]);
     }
     expect(history.canRedo).toBe(false);
   });
@@ -157,7 +158,7 @@ describe('undo after a newer file was adopted', () => {
   it('changes only the affected task and keeps the other device’s data', async () => {
     add(task('a'));
     patch('a', { done: true });
-    await adopt((p) => ({ ...patchTask(addTask(p, task('theirs')), 'a', { title: 'their title' }), notes: { [TODAY]: 'their note' } }));
+    await adopt((p) => ({ ...patchTask(addTask(p, task('theirs'), '2026-12-11T10:00:00.000Z'), 'a', { title: 'their title' }, '2026-12-11T10:00:00.000Z'), notes: { [TODAY]: 'their note' } }));
     history.undo();
     await idle();
     expect(get('a')).toMatchObject({ done: false, title: 'their title' });
@@ -179,7 +180,7 @@ describe('undo after a newer file was adopted', () => {
     add(task('a'));
     patch('a', { title: 'mine' });
     note('mine', 's');
-    await adopt((p) => setNote(patchTask(p, 'a', { title: 'theirs' }), TODAY, 'theirs'));
+    await adopt((p) => setNote(patchTask(p, 'a', { title: 'theirs' }, '2026-12-11T10:00:00.000Z'), TODAY, 'theirs'));
     history.undo();
     history.undo();
     history.undo(); // undoing the add would delete their edit
@@ -202,7 +203,7 @@ describe('undo after a newer file was adopted', () => {
 });
 
 describe('moving to a past day', () => {
-  const move = (id: string, date: string) => history.edit((p) => moveTask(p, id, date, TODAY));
+  const move = (id: string, date: string) => history.edit((p) => moveTask(p, id, date, TODAY, '2026-12-11T10:00:00.000Z'));
 
   it('stays there through rollover, and undo/redo restore the pin', () => {
     add(task('a'));
@@ -250,8 +251,19 @@ it('delete all clears history, but not when it is refused', async () => {
 
 it('a move to any date is one undoable step that navigates back and forth', () => {
   add(task('a'));
-  history.edit((p) => moveTask(p, 'a', '2027-01-11', TODAY));
+  history.edit((p) => moveTask(p, 'a', '2027-01-11', TODAY, '2026-12-11T10:00:00.000Z'));
   expect(get('a')?.date).toBe('2027-01-11');
   expect(history.undo()).toMatchObject({ message: expect.stringMatching(/Undid moving/), at: { view: 'day', date: TODAY, highlight: 'a' } });
   expect(history.redo()?.at).toEqual({ view: 'day', date: '2027-01-11', highlight: 'a' });
+});
+
+describe('log and undo', () => {
+  it('undo restores the fields and is itself logged; undo does not restore the old log', () => {
+    add(task('a'));
+    patch('a', { title: 'new' });
+    history.undo();
+    const t = engine.getState().planner.tasks[0];
+    expect(t.title).toBe('a');
+    expect(t.log!.map((e) => e.action)).toEqual(['created', 'text edited', 'text edited']);
+  });
 });

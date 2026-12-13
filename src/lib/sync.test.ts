@@ -82,7 +82,7 @@ function makeEngine(opts: { file?: FakeFile; granted?: boolean; confirm?: boolea
   return { engine: new SyncEngine(deps), deps };
 }
 const idle = (e: SyncEngine) => vi.waitFor(() => expect(e.busy).toBe(false));
-const add = (e: SyncEngine, id: string) => e.update((p) => addTask(p, task(id)));
+const add = (e: SyncEngine, id: string) => e.update((p) => addTask(p, task(id), '2026-12-11T10:00:00.000Z'));
 
 beforeEach(() => {
   clock = 1000;
@@ -404,7 +404,7 @@ describe('change detection by content', () => {
     const file = new FakeFile();
     const { engine, deps } = makeEngine({ file });
     await engine.start();
-    engine.update((p) => addTask(p, task('old', { date: '2026-12-01' })));
+    engine.update((p) => addTask(p, task('old', { date: '2026-12-01' }), '2026-12-11T10:00:00.000Z'));
     await idle(engine);
     const before = { text: file.content, at: engine.getState().planner.updatedAt };
     engine.rollover();
