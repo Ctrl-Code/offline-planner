@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Theme } from '../lib/theme';
 import { Icon } from './Icon';
+import { Modal } from './Modal';
 import { InstallButton } from './InstallButton';
 
 export type View = 'day' | 'month' | 'list';
@@ -55,7 +56,7 @@ function ViewTabs({ view, setView }: { view: View; setView: (v: View) => void })
   );
 }
 
-function SettingsMenu({ onDelete, onArchive, onCleanLogs, canClean }: { onDelete: () => void; onArchive: () => void; onCleanLogs: () => void; canClean: boolean }) {
+function SettingsMenu({ onDelete, onArchive, onCleanLogs, canClean, devMode }: { onDelete: () => void; onArchive: () => void; onCleanLogs: () => void; canClean: boolean; devMode: boolean }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -76,36 +77,26 @@ function SettingsMenu({ onDelete, onArchive, onCleanLogs, canClean }: { onDelete
       <button type="button" className="icon-btn" aria-label="Settings" title="Settings" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Icon name="menu" />
       </button>
-      <dialog
-        ref={drawer}
-        aria-labelledby="settings-title"
-        className="drawer"
-        onClose={() => setOpen(false)}
-        onClick={(e) => e.target === e.currentTarget && setOpen(false)} // backdrop
-        onKeyDown={(e) => e.stopPropagation()} // keep app shortcuts (arrows, N, M, L, T) from firing
-      >
-        <div className="flex items-center justify-between">
-          <h2 id="settings-title" className="font-headline text-title-lg">
-            Settings
-          </h2>
-          <button type="button" className="icon-btn" aria-label="Close settings" onClick={() => setOpen(false)}>
-            <Icon name="close" />
-          </button>
-        </div>
+      <Modal dialogRef={drawer} onClose={() => setOpen(false)} labelledBy="settings-title" className="drawer">
+        <h2 id="settings-title" className="font-headline text-title-lg">
+          Settings
+        </h2>
         <ul className="mt-4 flex flex-col gap-1">
-          <li>
-            <button
-              type="button"
-              className={`${item} text-on-surface`}
-              onClick={() => {
-                setOpen(false);
-                onArchive();
-              }}
-            >
-              <Icon name="archive" />
-              Archive
-            </button>
-          </li>
+          {devMode && (
+            <li>
+              <button
+                type="button"
+                className={`${item} text-on-surface`}
+                onClick={() => {
+                  setOpen(false);
+                  onArchive();
+                }}
+              >
+                <Icon name="archive" />
+                Archive
+              </button>
+            </li>
+          )}
           <li>
             <button
               type="button"
@@ -134,8 +125,8 @@ function SettingsMenu({ onDelete, onArchive, onCleanLogs, canClean }: { onDelete
             </button>
           </li>
         </ul>
-      </dialog>
-      <dialog ref={sure} onClose={() => setConfirm(false)} aria-labelledby="clean-title" className="dialog" onKeyDown={(e) => e.stopPropagation()}>
+      </Modal>
+      <Modal dialogRef={sure} onClose={() => setConfirm(false)} labelledBy="clean-title">
         <h2 id="clean-title" className="font-headline text-title-lg">
           Clean logs
         </h2>
@@ -155,7 +146,7 @@ function SettingsMenu({ onDelete, onArchive, onCleanLogs, canClean }: { onDelete
             Clean logs
           </button>
         </div>
-      </dialog>
+      </Modal>
     </>
   );
 }
@@ -214,7 +205,7 @@ export function Header(p: Props) {
               >
                 <Icon name={p.theme === 'dark' ? 'sun' : 'moon'} />
               </button>
-              <SettingsMenu onDelete={p.onDelete} onArchive={p.onArchive} onCleanLogs={p.onCleanLogs} canClean={p.canClean} />
+              <SettingsMenu onDelete={p.onDelete} onArchive={p.onArchive} onCleanLogs={p.onCleanLogs} canClean={p.canClean} devMode={p.devMode} />
             </div>
           </div>
           <div className="flex items-center gap-4">

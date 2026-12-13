@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Modal } from './Modal';
 import type { Task } from '../lib/planner';
 
 interface Props {
@@ -18,7 +19,7 @@ export function TaskInfoDialog({ open, task, disabled, onClose, onDelete, onClea
   }, [open]);
 
   return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby={`info-${task.id}`} className="dialog">
+    <Modal dialogRef={ref} onClose={onClose} labelledBy={`info-${task.id}`}>
       <h2 id={`info-${task.id}`} className="font-headline text-title-lg">
         Task info
       </h2>
@@ -34,11 +35,7 @@ export function TaskInfoDialog({ open, task, disabled, onClose, onDelete, onClea
           </pre>
         </>
       )}
-      {/* Close comes first so that it, not the destructive button, gets focus */}
       <div className="mt-4 flex flex-wrap justify-between gap-2">
-        <button type="button" className="btn" onClick={onClose}>
-          Close
-        </button>
         <button type="button" className="btn" disabled={disabled || (task.log?.length ?? 0) <= 1} onClick={onClearLog}>
           Clear log
         </button>
@@ -46,6 +43,6 @@ export function TaskInfoDialog({ open, task, disabled, onClose, onDelete, onClea
           Delete
         </button>
       </div>
-    </dialog>
+    </Modal>
   );
 }

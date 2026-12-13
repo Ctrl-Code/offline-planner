@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { parsePlanner } from '../lib/planner';
 import { downloadJSON } from '../lib/storage';
 import type { Backup, LocalStore } from '../lib/sync';
+import { Modal } from './Modal';
 import { formatStamp } from './format';
 
 interface Props {
@@ -61,12 +62,7 @@ export function DataDialog({ open, onClose, store, deleteAll, canDelete, fileNam
   };
 
   return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      aria-labelledby="data-title"
-      className="dialog"
-    >
+    <Modal dialogRef={ref} onClose={onClose} labelledBy="data-title">
       <h2 id="data-title" className="font-headline text-title-lg">
         Delete data
       </h2>
@@ -77,11 +73,7 @@ export function DataDialog({ open, onClose, store, deleteAll, canDelete, fileNam
         )}
         {!fileName && ' No sync file is linked. (A linked file would be emptied too, and sent to your other devices.)'}
       </p>
-      {/* Close comes first so that it, not the destructive button, gets focus */}
       <div className="mt-4 flex flex-wrap justify-between gap-2">
-        <button type="button" className="btn" onClick={onClose}>
-          Close
-        </button>
         <button type="button" className="btn border-error text-error hover:bg-error-container/40" disabled={busy || !canDelete} onClick={removeAll}>
           Delete all data
         </button>
@@ -108,6 +100,6 @@ export function DataDialog({ open, onClose, store, deleteAll, canDelete, fileNam
           </li>
         ))}
       </ul>
-    </dialog>
+    </Modal>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { addSamples, archivedTasks, sampleTasks } from '../lib/archive';
 import { deleteTask, type Planner } from '../lib/planner';
+import { Modal } from './Modal';
 import { formatDay, formatTime } from './format';
 
 interface Props {
@@ -28,7 +29,7 @@ export function ArchiveDialog({ open, onClose, planner, today, disabled, devMode
     update((p) => addSamples(p, samples, at));
   };
   return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="archive-title" className="dialog max-h-[85dvh] overflow-y-auto" onKeyDown={(e) => e.stopPropagation()}>
+    <Modal dialogRef={ref} onClose={onClose} labelledBy="archive-title" className="dialog max-h-[85dvh] overflow-y-auto">
       <h2 id="archive-title" className="font-headline text-title-lg">
         Archive
       </h2>
@@ -62,18 +63,13 @@ export function ArchiveDialog({ open, onClose, planner, today, disabled, devMode
       ) : (
         <p className="py-6 text-center text-on-surface-variant">No archived tasks.</p>
       )}
-      <div className="mt-4 flex flex-wrap justify-between gap-2">
-        {devMode ? (
+      {devMode && (
+        <div className="mt-4">
           <button type="button" className="btn" disabled={disabled} onClick={addSamplesNow}>
             Add sample tasks
           </button>
-        ) : (
-          <span />
-        )}
-        <button type="button" className="btn" onClick={onClose}>
-          Close
-        </button>
-      </div>
-    </dialog>
+        </div>
+      )}
+    </Modal>
   );
 }

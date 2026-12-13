@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Modal } from './Modal';
 import { pickSyncFile } from '../lib/storage';
 import type { SyncEngine, SyncStatus } from '../lib/sync';
 
@@ -41,12 +42,7 @@ export function SyncDialog({ open, onClose, onLinked, engine, status }: Props) {
 
   const linked = status.kind !== 'none';
   return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      aria-labelledby="sync-title"
-      className="dialog"
-    >
+    <Modal dialogRef={ref} onClose={onClose} labelledBy="sync-title">
       <h2 id="sync-title" className="font-headline text-title-lg">
         Sync file
       </h2>
@@ -75,10 +71,7 @@ export function SyncDialog({ open, onClose, onLinked, engine, status }: Props) {
             Unlink
           </button>
         )}
-        <button type="button" className="btn ml-auto" onClick={onClose}>
-          Close
-        </button>
       </div>
-    </dialog>
+    </Modal>
   );
 }

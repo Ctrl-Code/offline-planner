@@ -72,10 +72,10 @@
     @apply rounded-sm border border-outline bg-card px-1.5 py-0.5 font-mono text-mono-sm focus:border-primary;
   }
   .dialog {
-    @apply w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-outline-variant/60 bg-card p-6 text-body-md text-on-surface shadow-ambient backdrop:bg-black/40;
+    @apply w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-outline-variant/60 bg-card p-0 text-body-md text-on-surface shadow-ambient backdrop:bg-black/40;
   }
   .drawer {
-    @apply fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(20rem,100vw)] max-w-none border-l border-outline-variant/60 bg-card p-6 text-body-md text-on-surface shadow-ambient backdrop:bg-black/40;
+    @apply fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(20rem,100vw)] max-w-none border-l border-outline-variant/60 bg-card p-0 text-body-md text-on-surface shadow-ambient backdrop:bg-black/40;
   }
   .drawer[open] {
     animation: drawer-in 200ms ease-out;
