@@ -3,6 +3,7 @@ import { DataDialog } from './components/DataDialog';
 import { DayView } from './components/DayView';
 import { formatDay, formatMonth, formatStamp, type Flash } from './components/format';
 import { Header, type View } from './components/Header';
+import { ListView } from './components/ListView';
 import { MonthView } from './components/MonthView';
 import { SyncDialog } from './components/SyncDialog';
 import { addDays, addMonths, todayISO } from './lib/dates';
@@ -49,15 +50,23 @@ export default function App() {
     setTheme(next);
     setThemeState(next);
   };
-  const step = (n: number) => (view === 'day' ? setDate((d) => addDays(d, n)) : setMonth((m) => addMonths(m, n)));
+  const step = (n: number) => {
+    if (view === 'day') setDate((d) => addDays(d, n));
+    else if (view === 'month') setMonth((m) => addMonths(m, n));
+  };
   const openDay = (d: string) => {
     setDate(d);
     setView('day');
   };
+  // Same highlight as undo/redo navigation: DayView's TaskItem scrolls to and flashes it.
+  const openTask = (t: { id: string; date: string }) => {
+    openDay(t.date);
+    setFlash({ id: t.id });
+  };
 
   // Keep the URL in step with the view, and follow it on Back/Forward.
   useEffect(() => {
-    const url = formatRoute({ view, date: view === 'day' ? date : month });
+    const url = formatRoute(view === 'list' ? { view } : { view, date: view === 'day' ? date : month });
     // Replace "/", invalid and old hash URLs so Back does not return to them.
     if (location.hash || !parseRoute(location.pathname)) history.replaceState(null, '', url);
     else if (location.pathname !== url) history.pushState(null, '', url);
@@ -66,7 +75,7 @@ export default function App() {
     const onPop = () => {
       const route = readRoute(location) ?? { view: 'day' as const, date: todayISO() };
       setView(route.view);
-      (route.view === 'day' ? setDate : setMonth)(route.date);
+      if (route.view !== 'list') (route.view === 'day' ? setDate : setMonth)(route.date);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -147,6 +156,7 @@ export default function App() {
           setTimeout(() => inputRef.current?.focus());
         },
         m: () => setView((v) => (v === 'day' ? 'month' : 'day')),
+        l: () => setView('list'),
         t: toggleTheme,
       };
       const action = actions[key];
@@ -182,12 +192,12 @@ export default function App() {
   return (
     <div className="min-h-dvh">
       <Header
-        title={view === 'day' ? formatDay(date) : formatMonth(month)}
+        title={view === 'day' ? formatDay(date) : view === 'list' ? 'All tasks' : formatMonth(month)}
         view={view}
         setView={setView}
         onPrev={() => step(-1)}
         onNext={() => step(1)}
-        onToday={() => (view === 'day' ? setDate(today) : setMonth(addMonths(today, 0)))}
+        onToday={() => (view === 'day' ? setDate(today) : setMonth(addMonths(today, 0)))} // hidden in list view
         status={status}
         onUndo={canEdit && undoLog.canUndo ? undo : null}
         onRedo={canEdit && undoLog.canRedo ? redo : null}
@@ -274,6 +284,8 @@ export default function App() {
             update={(fn, session) => undoLog.edit(fn, session)}
             notify={(text) => setNotice({ text })}
           />
+        ) : view === 'list' ? (
+          <ListView planner={state.planner} today={today} openTask={openTask} />
         ) : (
           <MonthView
             month={month}

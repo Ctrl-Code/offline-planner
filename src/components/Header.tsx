@@ -3,7 +3,7 @@ import type { Theme } from '../lib/theme';
 import { Icon } from './Icon';
 import { InstallButton } from './InstallButton';
 
-export type View = 'day' | 'month';
+export type View = 'day' | 'month' | 'list';
 
 interface Props {
   title: string;
@@ -29,11 +29,12 @@ function ViewTabs({ view, setView }: { view: View; setView: (v: View) => void })
   // The two mockups mark the selected view differently: underline on Day, outlined chip on Month.
   const selected = {
     day: 'border-b-2 border-primary py-1 text-primary',
+    list: 'border-b-2 border-primary py-1 text-primary',
     month: 'rounded-sm border border-primary/60 px-2 py-1 text-primary underline underline-offset-4',
   };
   return (
     <nav aria-label="View" className="flex items-center gap-4">
-      {(['day', 'month'] as const).map((v) => (
+      {(['day', 'month', 'list'] as const).map((v) => (
         <button
           key={v}
           type="button"
@@ -77,7 +78,7 @@ function SettingsMenu({ onDelete, onCleanLogs, canClean }: { onDelete: () => voi
         className="drawer"
         onClose={() => setOpen(false)}
         onClick={(e) => e.target === e.currentTarget && setOpen(false)} // backdrop
-        onKeyDown={(e) => e.stopPropagation()} // keep app shortcuts (arrows, N, M, T) from firing
+        onKeyDown={(e) => e.stopPropagation()} // keep app shortcuts (arrows, N, M, L, T) from firing
       >
         <div className="flex items-center justify-between">
           <h2 id="settings-title" className="font-headline text-title-lg">
@@ -144,6 +145,7 @@ function SettingsMenu({ onDelete, onCleanLogs, canClean }: { onDelete: () => voi
 
 export function Header(p: Props) {
   const unit = p.view === 'day' ? 'day' : 'month';
+  const paged = p.view !== 'list';
   return (
     <header className="border-b border-outline-variant">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-6 md:flex-row md:items-center md:justify-between">
@@ -155,6 +157,7 @@ export function Header(p: Props) {
         </div>
         <div className="flex flex-col items-start gap-2 md:items-end print:hidden">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-4">
+            {paged && (
             <div className="flex items-center gap-1 sm:gap-2">
               <button type="button" className="icon-btn" onClick={p.onPrev} aria-label={`Previous ${unit}`}>
                 <Icon name="chevronLeft" />
@@ -166,7 +169,8 @@ export function Header(p: Props) {
                 <Icon name="chevronRight" />
               </button>
             </div>
-            <span className="hidden h-4 w-px bg-outline-variant sm:block" aria-hidden />
+            )}
+            {paged && <span className="hidden h-4 w-px bg-outline-variant sm:block" aria-hidden />}
             <div className="flex items-center gap-1">
               <button type="button" className="icon-btn" onClick={p.onExport} aria-label="Export JSON" title="Export JSON">
                 <Icon name="download" />

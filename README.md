@@ -8,7 +8,7 @@ Offline-first daily and monthly planner (PWA). No backend: data lives in the bro
 npm install
 npm start         # build, then serve the installable production build on http://localhost:3011
 npm run dev       # dev server on http://localhost:3011 (also bound on 0.0.0.0); no manifest or service worker, so not installable
-npm test          # 116 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
+npm test          # 126 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
 npm run build     # type check + production build in dist/
 npm run preview   # serve dist/ on port 3011
 ```
@@ -55,18 +55,22 @@ A file that is not valid planner JSON is never overwritten; the app shows an err
 
 ## Keyboard
 
-`←`/`→` previous/next day (month in month view), `N` new task, `M` day/month, `T` theme.
+`←`/`→` previous/next day (month in month view), `N` new task, `M` day/month, `L` list, `T` theme (arrows do nothing in the list).
 `Ctrl`/`⌘`+`Z` undo, `Ctrl`/`⌘`+`Shift`+`Z` or `Ctrl`+`Y` redo. All are ignored while typing in a field (a focused checkbox does not count); the single-key ones also ignore modifier keys.
 
 ## URLs
 
-`/day/2026-12-11` and `/month/2026-12`. `/` and invalid paths show today; old `/#/day/…` links are redirected. Browser Back/Forward move between pages you viewed. Hosting needs to serve `index.html` for unknown paths (Vite dev, preview and the service worker do) and the app must be at the root of its origin.
+`/day/2026-12-11`, `/month/2026-12` and `/list`. `/` and invalid paths show today; old `/#/day/…` links are redirected. Browser Back/Forward move between pages you viewed. Hosting needs to serve `index.html` for unknown paths (Vite dev, preview and the service worker do) and the app must be at the root of its origin.
 
 ## Month view
 
 Each day cell shows its date, a note preview, and task counts for that date (done and not done): clock + number for timed tasks, list + number for untimed. A count appears only when above zero; on narrow screens the icons are hidden and only the numbers show. Screen readers hear e.g. "3 timed, 2 untimed tasks". Counts print too.
 
 Above the grid: a month select and a year select (current year ±5 plus years with tasks), and buttons to the nearest earlier/later month that has tasks (e.g. "Oct 2026 · 5"; hidden when none). All hidden in print.
+
+## List view
+
+The **List** tab (`L`, `/list`) shows every task on every date, oldest first, under date headings (today is marked). Within a date: timed tasks by time, then untimed ones in stored order. Done tasks are struck through; carried-over tasks keep their badge. It is read-only and opens scrolled to today (or the next date that has tasks). Click or press Enter on a task to open its day with the task highlighted, the same highlight undo/redo uses.
 
 ## Undo and redo
 
