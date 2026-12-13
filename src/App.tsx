@@ -14,6 +14,7 @@ import { History, type Outcome } from './lib/history';
 import { clampMonth, clampRoute, formatRoute, readRoute, stepDate, type Route } from './lib/route';
 import { downloadJSON, fileApiSupported, fileLinks, localStore } from './lib/storage';
 import { SyncEngine } from './lib/sync';
+import { useDevMode } from './lib/devMode';
 import { currentTheme, setTheme, type Theme } from './lib/theme';
 
 const engine = new SyncEngine({
@@ -47,6 +48,7 @@ export default function App() {
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [flash, setFlash] = useState<Flash | null>(null);
   const [notice, setNotice] = useState<{ text: string } | null>(null);
+  const [devMode, registerTodayTap] = useDevMode((text) => setNotice({ text }));
   const inputRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const canEdit = engine.canEdit;
@@ -211,7 +213,12 @@ export default function App() {
         canNext={canNext}
         onPrev={() => step(-1)}
         onNext={() => step(1)}
-        onToday={() => (view === 'day' ? setDate(today) : setMonth(addMonths(today, 0)))} // hidden in list view
+        onToday={() => {
+          registerTodayTap();
+          if (view === 'day') setDate(today);
+          else setMonth(addMonths(today, 0)); // hidden in list view
+        }}
+        devMode={devMode}
         status={status}
         onUndo={canEdit && undoLog.canUndo ? undo : null}
         onRedo={canEdit && undoLog.canRedo ? redo : null}
@@ -328,6 +335,7 @@ export default function App() {
         planner={state.planner}
         today={today}
         disabled={!canEdit}
+        devMode={devMode}
         update={(fn) => undoLog.edit(fn)}
       />
       <DataDialog

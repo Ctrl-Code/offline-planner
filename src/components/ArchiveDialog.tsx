@@ -9,12 +9,13 @@ interface Props {
   planner: Planner;
   today: string;
   disabled: boolean;
+  devMode: boolean;
   update: (fn: (p: Planner) => Planner) => void;
 }
 
 const fmt: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
 
-export function ArchiveDialog({ open, onClose, planner, today, disabled, update }: Props) {
+export function ArchiveDialog({ open, onClose, planner, today, disabled, devMode, update }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (open && !ref.current?.open) ref.current?.showModal();
@@ -62,9 +63,13 @@ export function ArchiveDialog({ open, onClose, planner, today, disabled, update 
         <p className="py-6 text-center text-on-surface-variant">No archived tasks.</p>
       )}
       <div className="mt-4 flex flex-wrap justify-between gap-2">
-        <button type="button" className="btn" disabled={disabled} onClick={addSamplesNow}>
-          Add sample tasks
-        </button>
+        {devMode ? (
+          <button type="button" className="btn" disabled={disabled} onClick={addSamplesNow}>
+            Add sample tasks
+          </button>
+        ) : (
+          <span />
+        )}
         <button type="button" className="btn" onClick={onClose}>
           Close
         </button>

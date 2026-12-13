@@ -26,6 +26,7 @@ interface Props {
   canNext: boolean;
   onCleanLogs: () => void;
   canClean: boolean;
+  devMode: boolean;
 }
 
 function ViewTabs({ view, setView }: { view: View; setView: (v: View) => void }) {
@@ -168,6 +169,11 @@ export function Header(p: Props) {
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="font-headline text-headline-lg" aria-live="polite">
             {p.title}
+            {p.devMode && (
+              <sup className="ml-1 text-label-md font-normal text-primary print:hidden" title="Developer mode">
+                dev<span className="sr-only"> (developer mode)</span>
+              </sup>
+            )}
           </h1>
           <div className="text-body-sm text-on-surface-variant">{p.status}</div>
         </div>

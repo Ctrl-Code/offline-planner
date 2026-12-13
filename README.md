@@ -8,7 +8,7 @@ Offline-first daily and monthly planner (PWA). No backend: data lives in the bro
 npm install
 npm start         # build, then serve the installable production build on http://localhost:3011
 npm run dev       # dev server on http://localhost:3011 (also bound on 0.0.0.0); no manifest or service worker, so not installable
-npm test          # 144 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
+npm test          # 151 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
 npm run build     # type check + production build in dist/
 npm run preview   # serve dist/ on port 3011
 ```
@@ -101,6 +101,10 @@ The header shows **Last changed** with the time of the last real change to the d
 The Settings (hamburger) button at the right of the header opens a sidebar that slides in from the right (close it with the backdrop, Escape, the close button or by choosing an item). It has **Clean logs** (after a confirmation, trims every task's modification log to its last entry; written to the sync file but not an undo step) and **Delete all data**, which opens a dialog that removes all tasks and notes after saving a backup in this browser. **A linked sync file is emptied too, so your other devices receive the empty planner** (they do not make a backup of their own). Nothing is deleted if the backup cannot be saved, or the file cannot be read or written, is corrupt, or needs Reconnect.
 
 The same dialog lists the backups (including copies kept from unreadable saved data, and versions set aside by sync or linking as described above), each with **Download** and **Delete permanently**. A readable download can be restored with Import (it asks to confirm, since it is older than the current data). Permanent delete removes the app's stored copy; it is not a secure wipe and does not touch downloads or Syncthing's own versions. Clearing site data removes the backups.
+
+## Dev mode
+
+Hidden. Click **Today** 9 times within 3 seconds to toggle it (a notice says "Dev mode on/off"; the flag is kept in localStorage). When on, a small superscript "dev" appears next to the title (not printed) and the Archive dialog shows **Add sample tasks**. Logic lives in `src/lib/devMode.ts`.
 
 ## Task info
 
