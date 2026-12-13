@@ -8,7 +8,7 @@ Offline-first daily and monthly planner (PWA). No backend: data lives in the bro
 npm install
 npm start         # build, then serve the installable production build on http://localhost:3011
 npm run dev       # dev server on http://localhost:3011 (also bound on 0.0.0.0); no manifest or service worker, so not installable
-npm test          # 160 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
+npm test          # 165 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
 npm run build     # type check + production build in dist/
 npm run preview   # serve dist/ on port 3011
 ```
@@ -70,7 +70,7 @@ Tasks dated outside the window are **archived** (computed, nothing is stored). I
 
 ## Month view
 
-Each day cell shows its date, a note preview, and task counts for that date (done and not done): clock + number for timed tasks, list + number for untimed. A count appears only when above zero; on narrow screens the icons are hidden and only the numbers show. Screen readers hear e.g. "3 timed, 2 untimed tasks". Counts print too.
+Each day cell has two halves. The top one shows the date and its task counts and opens that day; the bottom one previews the notes and opens them in a popup, which saves as you type. Counts cover done and not-done tasks: clock + number for timed, list + number for untimed. A count appears only when above zero; on narrow screens the icons are hidden and only the numbers show. Screen readers hear e.g. "3 timed, 2 untimed tasks". Counts print too.
 
 Above the grid: a month select and a year select (current year ±5 plus years with tasks), and buttons to the nearest earlier/later month that has tasks (e.g. "Oct 2026 · 5"; hidden when none). All hidden in print.
 
@@ -119,4 +119,4 @@ The info button on a task shows its fields and modification log. **Clear log** t
 
 ## Popups
 
-All popups (task info, delete data, archive, sync, settings, clean-logs confirmation) have no Close button: click outside or press Escape. Shared in `src/components/Modal.tsx`.
+All popups (notes, task info, delete data, archive, sync, settings, clean-logs confirmation) have no Close button: click outside or press Escape. Shared in `src/components/Modal.tsx`.

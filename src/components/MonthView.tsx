@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { addMonths, clampToWindow, monthGrid, plannerWindow } from '../lib/dates';
-import { countTasks, nearestActiveMonth, newId, setNote, type Planner } from '../lib/planner';
+import { countTasks, nearestActiveMonth, type Planner } from '../lib/planner';
 import { Icon } from './Icon';
+import { NoteDialog } from './NoteDialog';
 import { formatDay, type Flash } from './format';
 
 interface Props {
@@ -18,17 +19,10 @@ interface Props {
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export function MonthView({ month, today, planner, disabled, flash, update, openDay, goMonth }: Props) {
-  // `focus` is off when undo/redo selects the date: focusing would swallow the next Ctrl+Z.
-  const [selection, setSelection] = useState<{ date: string; focus: boolean } | null>(null);
-  const selected = selection?.date ?? null;
-  const noteSession = useRef(newId()); // renewed on blur: one undo step per editing session
-  const editor = useRef<HTMLDivElement>(null);
+  const [noteDate, setNoteDate] = useState<string | null>(null);
+  const flashCell = useRef<HTMLTableCellElement>(null);
   useEffect(() => {
-    if (!flash) return;
-    setSelection({ date: flash.id, focus: false });
-    // after the editor has rendered
-    const frame = requestAnimationFrame(() => editor.current?.scrollIntoView({ block: 'center' }));
-    return () => cancelAnimationFrame(frame);
+    if (flash) flashCell.current?.scrollIntoView({ block: 'center' });
   }, [flash]);
   const weeks = monthGrid(month);
   const ym = month.slice(0, 7);
@@ -59,7 +53,6 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
   };
   const prev = jump(-1);
   const next = jump(1);
-  const note = selected ? (planner.notes[selected] ?? '') : '';
 
   return (
     <section aria-label="Month" className="mx-auto max-w-[69rem]">
@@ -103,68 +96,56 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
                 const hasNote = !!text?.trim();
                 const { timed, untimed } = countTasks(planner, date);
                 const label = formatDay(date, { weekday: 'long', month: 'long', day: 'numeric' });
+                const counts = [timed && `${timed} timed`, untimed && `${untimed} untimed`].filter(Boolean).join(', ');
                 return (
                   <td
                     key={date}
-                    className={`border-b border-r border-outline-variant/60 p-0 align-top transition-colors last:border-r-0 [tr:last-child_&]:border-b-0 ${
+                    ref={flash?.id === date ? flashCell : undefined}
+                    className={`border-b border-r border-outline-variant/60 p-0 align-top last:border-r-0 [tr:last-child_&]:border-b-0 ${
                       inMonth ? '' : 'text-on-surface-variant/80'
-                    } ${
-                      selected === date
-                        ? 'bg-secondary-container/60'
-                        : date === today
-                          ? 'bg-secondary-container/25 hover:bg-secondary-container/40'
-                          : 'hover:bg-card-head'
-                    } ${flash?.id === date ? 'outline outline-2 -outline-offset-2 outline-primary' : ''}`}
+                    } ${date === today ? 'bg-secondary-container/25' : ''} ${flash?.id === date ? 'outline outline-2 -outline-offset-2 outline-primary' : ''}`}
                   >
+                    {/* Top half opens the day, bottom half opens its notes. */}
                     <div className="flex h-28 flex-col">
-                      <div className="flex items-start justify-between">
                       <button
                         type="button"
                         onClick={() => openDay(date)}
-                        aria-label={`Open ${label}`}
-                        className={`m-1 flex h-6 min-w-6 items-center self-start rounded-sm font-mono text-mono-sm tabular-nums hover:underline sm:m-2 ${
-                          date === today ? 'justify-center bg-primary text-on-primary' : 'px-1 sm:px-0'
-                        }`}
+                        aria-label={`Open ${label}${counts && `, ${counts} tasks`}`}
+                        className="flex min-h-11 flex-wrap items-center justify-between gap-x-1 border-b border-outline-variant/60 px-1 font-mono text-mono-sm tabular-nums transition-colors hover:bg-secondary-container/40 focus-visible:-outline-offset-2 sm:px-2"
                       >
-                        {Number(date.slice(8))}
+                        <span className={date === today ? 'flex h-6 min-w-6 items-center justify-center rounded-sm bg-primary text-on-primary' : ''}>
+                          {Number(date.slice(8))}
+                        </span>
+                        {counts && (
+                          <span className="flex items-center gap-1 text-on-surface-variant sm:gap-1.5">
+                            {timed > 0 && (
+                              <span className="flex items-center gap-0.5">
+                                <Icon name="clock" className="hidden h-3.5 w-3.5 sm:block" />
+                                {timed}
+                              </span>
+                            )}
+                            {untimed > 0 && (
+                              <span className="flex items-center gap-0.5">
+                                <Icon name="list" className="hidden h-3.5 w-3.5 sm:block" />
+                                {untimed}
+                              </span>
+                            )}
+                          </span>
+                        )}
                       </button>
-                      <div className="flex items-center">
-                      {hasNote && (
-                        <span role="img" aria-label="has a note" className="mt-1.5 text-on-surface-variant">
-                          <Icon name="note" className="h-3.5 w-3.5" />
-                        </span>
-                      )}
-                      {(timed > 0 || untimed > 0) && (
-                        <span
-                          role="img"
-                          aria-label={[timed && `${timed} timed`, untimed && `${untimed} untimed`].filter(Boolean).join(', ') + ' tasks'}
-                          className="m-1 mt-1.5 flex items-center gap-1 font-mono text-mono-sm tabular-nums text-on-surface-variant sm:m-2 sm:gap-1.5"
-                        >
-                          {timed > 0 && (
-                            <span aria-hidden className="flex items-center gap-0.5">
-                              <Icon name="clock" className="hidden h-3.5 w-3.5 sm:block" />
-                              {timed}
-                            </span>
-                          )}
-                          {untimed > 0 && (
-                            <span aria-hidden className="flex items-center gap-0.5">
-                              <Icon name="list" className="hidden h-3.5 w-3.5 sm:block" />
-                              {untimed}
-                            </span>
-                          )}
-                        </span>
-                      )}
-                      </div>
-                      </div>
                       <button
                         type="button"
-                        onClick={() => setSelection({ date, focus: true })}
-                        aria-label={`Notes for ${label}${text ? `: ${text}` : ', empty'}`}
-                        aria-pressed={selected === date}
-                        className="flex min-h-0 flex-1 flex-col overflow-hidden px-1 pb-1 text-left text-body-sm focus-visible:-outline-offset-2 sm:px-2 sm:pb-2"
+                        onClick={() => setNoteDate(date)}
+                        aria-label={`Notes for ${label}${hasNote ? `: ${text}` : ', empty'}`}
+                        aria-haspopup="dialog"
+                        className="flex min-h-0 flex-1 items-start gap-1 overflow-hidden p-1 text-left text-body-sm transition-colors hover:bg-secondary-container/40 focus-visible:-outline-offset-2 sm:px-2"
                       >
-                        <span className="hidden whitespace-pre-line sm:line-clamp-4 print:line-clamp-none">{text}</span>
-                        {text && <span aria-hidden className="ml-1 block h-1.5 w-1.5 rounded-full bg-primary sm:hidden" />}
+                        {hasNote && (
+                          <>
+                            <Icon name="note" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-on-surface-variant" />
+                            <span className="hidden min-w-0 whitespace-pre-line break-words sm:line-clamp-3 print:line-clamp-none">{text}</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   </td>
@@ -176,35 +157,7 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
       </table>
       </div>
 
-      {selected && (
-        <div
-          ref={editor}
-          className={`mt-4 rounded-md border border-outline-variant/60 p-4 shadow-ambient transition-colors print:hidden ${
-            flash?.id === selected ? 'bg-secondary-container/50' : 'bg-card'
-          }`}
-        >
-          <div className="flex items-baseline justify-between">
-            <label htmlFor="month-note" className="text-label-lg">
-              Notes for {formatDay(selected)}
-            </label>
-            <button type="button" className="min-h-9 rounded px-2 text-label-md text-on-surface-variant hover:text-primary sm:min-h-0" onClick={() => setSelection(null)}>
-              Close
-            </button>
-          </div>
-          <textarea
-            id="month-note"
-            className="mt-2 h-28 w-full resize-y rounded border border-outline bg-card p-2 text-body-md focus:border-primary"
-            value={note}
-            disabled={disabled}
-            autoFocus={selection?.focus}
-            onBlur={() => (noteSession.current = newId())}
-            onChange={(e) => {
-              const text = e.target.value; // read now: edits can be replayed later
-              update((p) => setNote(p, selected, text), noteSession.current);
-            }}
-          />
-        </div>
-      )}
+      <NoteDialog date={noteDate} planner={planner} disabled={disabled} update={update} onClose={() => setNoteDate(null)} />
     </section>
   );
 }

@@ -28,6 +28,22 @@ describe('Modal backdrop', () => {
     fireEvent.click(screen.getByRole('dialog', { hidden: true }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('stays open when a drag starts inside and ends on the backdrop', () => {
+    const onClose = vi.fn();
+    render(
+      <Modal dialogRef={createRef()} onClose={onClose} labelledBy="t">
+        <h2 id="t">Hi</h2>
+      </Modal>,
+    );
+    const dialog = screen.getByRole('dialog', { hidden: true });
+    fireEvent.mouseDown(screen.getByText('Hi'));
+    fireEvent.click(dialog); // browsers send the click to the common ancestor
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.mouseDown(dialog);
+    fireEvent.click(dialog);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('Settings Archive item', () => {

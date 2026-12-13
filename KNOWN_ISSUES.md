@@ -5,8 +5,7 @@
 - Day title has no year.
 - Refreshing after midnight can reopen yesterday (the date stays in the URL).
 - An open month view does not move to the new month at midnight.
-- The selected day's note stays open after changing month.
-- Small touch targets on phone, e.g. month day numbers.
+- Small touch targets on phone.
 - Each keystroke in a month note writes the sync file.
 
 ## Sync limits
