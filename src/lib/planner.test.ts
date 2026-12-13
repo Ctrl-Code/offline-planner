@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTask, patchTask, decideLink, decideSync, emptyPlanner, moveTask, parsePlanner, rollover, sameData, countTasks, serialize, tasksForDay, validatePlanner, type Planner, type Task } from './planner';
+import { nearestMonthWithTasks, addTask, patchTask, decideLink, decideSync, emptyPlanner, moveTask, parsePlanner, rollover, sameData, countTasks, serialize, tasksForDay, validatePlanner, type Planner, type Task } from './planner';
 
 const task = (over: Partial<Task> = {}): Task => ({
   id: over.id ?? Math.random().toString(36),
@@ -180,5 +180,24 @@ describe('task log', () => {
     expect(r.ok && r.planner.tasks[0].log).toEqual([{ at: T1, action: 'created' }]);
     expect(validatePlanner(planner(1, [task({ log: [{ at: 1 }] as never })])).ok).toBe(false);
     expect(sameData(withLog, planner(1, [task({ id: 'a' })]))).toBe(true);
+  });
+});
+
+describe('nearestMonthWithTasks', () => {
+  const p = planner(1, [
+    task({ id: 'a', date: '2025-11-30' }),
+    task({ id: 'b', date: '2026-04-02' }),
+    task({ id: 'c', date: '2026-04-20' }),
+    task({ id: 'd', date: '2027-02-01' }),
+  ]);
+  it('skips empty months in both directions, across years', () => {
+    expect(nearestMonthWithTasks(p, '2026-10-15', -1)).toEqual({ month: '2026-04', count: 2 });
+    expect(nearestMonthWithTasks(p, '2026-10-15', 1)).toEqual({ month: '2027-02', count: 1 });
+    expect(nearestMonthWithTasks(p, '2026-04-01', -1)).toEqual({ month: '2025-11', count: 1 });
+  });
+  it('excludes the current month and returns null when none', () => {
+    expect(nearestMonthWithTasks(p, '2027-02-10', 1)).toBeNull();
+    expect(nearestMonthWithTasks(p, '2025-11-01', -1)).toBeNull();
+    expect(nearestMonthWithTasks(emptyPlanner(), '2026-12-01', 1)).toBeNull();
   });
 });

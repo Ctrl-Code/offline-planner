@@ -283,6 +283,7 @@ export default function App() {
             flash={flash}
             update={(fn, session) => undoLog.edit(fn, session)}
             openDay={openDay}
+            goMonth={setMonth}
           />
         )}
       </main>

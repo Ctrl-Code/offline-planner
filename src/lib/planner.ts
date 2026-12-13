@@ -184,6 +184,19 @@ export function countTasks(p: Planner, date: string) {
   return { timed, untimed };
 }
 
+/** Nearest month before (-1) or after (1) `month` (any date in it) that has tasks. */
+export function nearestMonthWithTasks(p: Planner, month: string, dir: -1 | 1): { month: string; count: number } | null {
+  const from = month.slice(0, 7);
+  const counts = new Map<string, number>();
+  for (const t of p.tasks) {
+    const m = t.date.slice(0, 7);
+    if (dir * m.localeCompare(from) > 0) counts.set(m, (counts.get(m) ?? 0) + 1);
+  }
+  const months = [...counts.keys()].sort();
+  const m = dir < 0 ? months[months.length - 1] : months[0];
+  return m ? { month: m, count: counts.get(m)! } : null;
+}
+
 // ---------- comparing versions ----------
 
 /** Same tasks and notes, ignoring `updatedAt` and key order. */
