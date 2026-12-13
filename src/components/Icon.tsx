@@ -16,6 +16,7 @@ const PATHS = {
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4.5V12l3 2',
   list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
   archive: 'M3 5h18v4H3zM5 9v10h14V9M10 13h4',
+  note: 'M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4',
   close: 'M6 6l12 12M18 6 6 18',
 };
 

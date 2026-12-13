@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { addMonths, clampToWindow, monthGrid, plannerWindow } from '../lib/dates';
-import { countTasks, nearestMonthWithTasks, newId, setNote, type Planner } from '../lib/planner';
+import { countTasks, nearestActiveMonth, newId, setNote, type Planner } from '../lib/planner';
 import { Icon } from './Icon';
 import { formatDay, type Flash } from './format';
 
@@ -38,20 +38,21 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
   const inWindow = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}` >= win.first.slice(0, 7) && `${y}-${String(m).padStart(2, '0')}` <= win.last.slice(0, 7);
   const years = Array.from({ length: Number(win.last.slice(0, 4)) - Number(win.first.slice(0, 4)) + 1 }, (_, i) => Number(win.first.slice(0, 4)) + i);
   const jump = (dir: -1 | 1) => {
-    const hit = nearestMonthWithTasks(planner, month, dir, win);
+    const hit = nearestActiveMonth(planner, month, dir, win);
     if (!hit) return null;
     const d = `${hit.month}-01`;
     const name = `${formatDay(d, { month: 'short' })} ${hit.month.slice(0, 4)}`;
     const full = formatDay(d, { month: 'long', year: 'numeric' });
+    const parts = [hit.tasks && `${hit.tasks} ${hit.tasks === 1 ? 'task' : 'tasks'}`, hit.notes && `${hit.notes} ${hit.notes === 1 ? 'note' : 'notes'}`].filter(Boolean) as string[];
     return (
       <button
         type="button"
         onClick={() => goMonth(d)}
-        aria-label={`${dir < 0 ? 'Previous' : 'Next'} month with tasks: ${full}, ${hit.count} ${hit.count === 1 ? 'task' : 'tasks'}`}
+        aria-label={`${dir < 0 ? 'Previous' : 'Next'} month with tasks or notes: ${full}, ${parts.join(', ')}`}
         className="flex min-h-9 items-center gap-1 rounded px-2 text-label-md text-primary hover:bg-card-head"
       >
         {dir < 0 && <Icon name="chevronLeft" />}
-        <span className="tabular-nums">{name} · {hit.count}</span>
+        <span className="tabular-nums">{[name, ...parts].join(' · ')}</span>
         {dir > 0 && <Icon name="chevronRight" />}
       </button>
     );
@@ -99,6 +100,7 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
             <tr key={week[0].date}>
               {week.map(({ date, inMonth }) => {
                 const text = planner.notes[date];
+                const hasNote = !!text?.trim();
                 const { timed, untimed } = countTasks(planner, date);
                 const label = formatDay(date, { weekday: 'long', month: 'long', day: 'numeric' });
                 return (
@@ -126,6 +128,12 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
                       >
                         {Number(date.slice(8))}
                       </button>
+                      <div className="flex items-center">
+                      {hasNote && (
+                        <span role="img" aria-label="has a note" className="mt-1.5 text-on-surface-variant">
+                          <Icon name="note" className="h-3.5 w-3.5" />
+                        </span>
+                      )}
                       {(timed > 0 || untimed > 0) && (
                         <span
                           role="img"
@@ -146,6 +154,7 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
                           )}
                         </span>
                       )}
+                      </div>
                       </div>
                       <button
                         type="button"

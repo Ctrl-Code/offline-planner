@@ -13,7 +13,7 @@ const show = (tasks: Task[], month = '2026-12-01') => {
   render(<MonthView month={month} today={today} planner={{ ...emptyPlanner(), tasks }} disabled={false} flash={null} update={() => {}} openDay={() => {}} goMonth={goMonth} />);
   return goMonth;
 };
-const jumps = () => screen.queryAllByRole('button', { name: /month with tasks/ });
+const jumps = () => screen.queryAllByRole('button', { name: /month with tasks or notes/ });
 
 describe('MonthView toolbar', () => {
   it('offers only window years and disables out-of-window months', () => {
@@ -33,7 +33,7 @@ describe('MonthView toolbar', () => {
 
   it('ignores out-of-window tasks and hides the separator with one button', () => {
     show([t('old', '2025-06-01'), t('far', '2028-03-01'), t('n', '2027-03-05')]);
-    expect(jumps().map((b) => b.getAttribute('aria-label'))).toEqual(['Next month with tasks: March 2027, 1 task']);
+    expect(jumps().map((b) => b.getAttribute('aria-label'))).toEqual(['Next month with tasks or notes: March 2027, 1 task']);
     expect(screen.queryByRole('separator')).toBeNull();
   });
 
@@ -45,5 +45,15 @@ describe('MonthView toolbar', () => {
     expect(goMonth).toHaveBeenCalledWith('2026-02-01');
     fireEvent.click(jumps()[1]);
     expect(goMonth).toHaveBeenCalledWith('2027-03-01');
+  });
+
+  it('shows notes in the jump label and a note indicator only for non-blank notes', () => {
+    const notes = { '2026-11-05': 'hi', '2026-11-06': '  ', '2026-10-01': 'a', '2026-10-02': 'b' };
+    render(<MonthView month="2026-12-01" today={today} planner={{ ...emptyPlanner(), tasks: [t('x', '2026-10-03')], notes }} disabled={false} flash={null} update={() => {}} openDay={() => {}} goMonth={() => {}} />);
+    expect(screen.getByRole('button', { name: /Previous month with tasks or notes: November 2026, 1 note$/ }).textContent).toContain('Nov 2026 · 1 note');
+    cleanup();
+    render(<MonthView month="2026-11-01" today={today} planner={{ ...emptyPlanner(), tasks: [], notes }} disabled={false} flash={null} update={() => {}} openDay={() => {}} goMonth={() => {}} />);
+    expect(screen.getAllByRole('img', { name: 'has a note' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /Previous month.*October 2026, 2 notes/ }).textContent).toContain('Oct 2026 · 2 notes');
   });
 });

@@ -184,18 +184,23 @@ export function countTasks(p: Planner, date: string) {
   return { timed, untimed };
 }
 
-/** Nearest month before (-1) or after (1) `month` (any date in it) that has tasks, optionally only within [first, last] (dates; compared by month). */
-export function nearestMonthWithTasks(p: Planner, month: string, dir: -1 | 1, within?: { first: string; last: string }): { month: string; count: number } | null {
+/** Nearest month before (-1) or after (1) `month` (any date in it) that has tasks or non-blank notes, optionally only within [first, last] (dates; compared by month). */
+export function nearestActiveMonth(p: Planner, month: string, dir: -1 | 1, within?: { first: string; last: string }): { month: string; tasks: number; notes: number } | null {
   const from = month.slice(0, 7);
-  const counts = new Map<string, number>();
-  for (const t of p.tasks) {
-    const m = t.date.slice(0, 7);
-    if (within && (m < within.first.slice(0, 7) || m > within.last.slice(0, 7))) continue;
-    if (dir * m.localeCompare(from) > 0) counts.set(m, (counts.get(m) ?? 0) + 1);
-  }
-  const months = [...counts.keys()].sort();
+  const found = new Map<string, { tasks: number; notes: number }>();
+  const bump = (date: string, key: 'tasks' | 'notes') => {
+    const m = date.slice(0, 7);
+    if (within && (m < within.first.slice(0, 7) || m > within.last.slice(0, 7))) return;
+    if (dir * m.localeCompare(from) <= 0) return;
+    const c = found.get(m) ?? { tasks: 0, notes: 0 };
+    c[key]++;
+    found.set(m, c);
+  };
+  for (const t of p.tasks) bump(t.date, 'tasks');
+  for (const [d, n] of Object.entries(p.notes)) if (n.trim()) bump(d, 'notes');
+  const months = [...found.keys()].sort();
   const m = dir < 0 ? months[months.length - 1] : months[0];
-  return m ? { month: m, count: counts.get(m)! } : null;
+  return m ? { month: m, ...found.get(m)! } : null;
 }
 
 // ---------- comparing versions ----------
