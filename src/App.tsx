@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArchiveDialog } from './components/ArchiveDialog';
 import { DataDialog } from './components/DataDialog';
 import { DayView } from './components/DayView';
-import { formatDay, formatMonth, formatStamp, type Flash } from './components/format';
+import { describeDataFile, formatDay, formatMonth, formatStamp, type Flash } from './components/format';
 import { Header, type View } from './components/Header';
 import { ListView } from './components/ListView';
 import { MonthView } from './components/MonthView';
@@ -219,6 +219,7 @@ export default function App() {
           else setMonth(addMonths(today, 0)); // hidden in list view
         }}
         devMode={devMode}
+        dataFile={describeDataFile(sync)}
         status={status}
         onUndo={canEdit && undoLog.canUndo ? undo : null}
         onRedo={canEdit && undoLog.canRedo ? redo : null}

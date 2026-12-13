@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { TEST_VERSION } from '../lib/devMode';
 import type { Theme } from '../lib/theme';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
+import { formatStamp } from './format';
 import { InstallButton } from './InstallButton';
 
 export type View = 'day' | 'month' | 'list';
@@ -28,6 +30,7 @@ interface Props {
   onCleanLogs: () => void;
   canClean: boolean;
   devMode: boolean;
+  dataFile: string;
 }
 
 function ViewTabs({ view, setView }: { view: View; setView: (v: View) => void }) {
@@ -56,7 +59,10 @@ function ViewTabs({ view, setView }: { view: View; setView: (v: View) => void })
   );
 }
 
-function SettingsMenu({ onDelete, onArchive, onCleanLogs, canClean, devMode }: { onDelete: () => void; onArchive: () => void; onCleanLogs: () => void; canClean: boolean; devMode: boolean }) {
+const buildInfo = () =>
+  ['Planner ' + __APP_VERSION__, __APP_COMMIT__, 'built ' + formatStamp(Date.parse(__APP_BUILT__))].filter(Boolean).join(' · ');
+
+function SettingsMenu({ onDelete, onArchive, onCleanLogs, canClean, devMode, dataFile }: { onDelete: () => void; onArchive: () => void; onCleanLogs: () => void; canClean: boolean; devMode: boolean; dataFile: string }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -125,6 +131,11 @@ function SettingsMenu({ onDelete, onArchive, onCleanLogs, canClean, devMode }: {
             </button>
           </li>
         </ul>
+        <div className="mt-auto select-text break-words pt-6 text-body-sm text-on-surface-variant">
+          <p className="mb-1">Data file: {dataFile}</p>
+          {devMode && <p className="mb-1">Test version {TEST_VERSION}</p>}
+          <p>{buildInfo()}</p>
+        </div>
       </Modal>
       <Modal dialogRef={sure} onClose={() => setConfirm(false)} labelledBy="clean-title">
         <h2 id="clean-title" className="font-headline text-title-lg">
@@ -205,7 +216,7 @@ export function Header(p: Props) {
               >
                 <Icon name={p.theme === 'dark' ? 'sun' : 'moon'} />
               </button>
-              <SettingsMenu onDelete={p.onDelete} onArchive={p.onArchive} onCleanLogs={p.onCleanLogs} canClean={p.canClean} devMode={p.devMode} />
+              <SettingsMenu onDelete={p.onDelete} onArchive={p.onArchive} onCleanLogs={p.onCleanLogs} canClean={p.canClean} devMode={p.devMode} dataFile={p.dataFile} />
             </div>
           </div>
           <div className="flex items-center gap-4">

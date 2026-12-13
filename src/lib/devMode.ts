@@ -1,6 +1,9 @@
 // Hidden dev mode: 9 quick taps on "Today" toggle it. Future dev-only features should hook in here.
 import { useRef, useState } from 'react';
 
+/** Shown in Settings in dev mode. Raised by hand, only on request, to check that a change reached the browser. */
+export const TEST_VERSION = 1;
+
 const KEY = 'planner-dev';
 
 /** Returns a tap registrar: true when the nth tap within windowMs lands (then the count resets). */

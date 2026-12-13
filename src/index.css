@@ -77,6 +77,10 @@
   .drawer {
     @apply fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(20rem,100vw)] max-w-none border-l border-outline-variant/60 bg-card p-0 text-body-md text-on-surface shadow-ambient backdrop:bg-black/40;
   }
+  /* Full height: clicks on empty drawer space count as inside, and the build line can sit at the bottom. */
+  .drawer > div {
+    @apply flex min-h-full flex-col;
+  }
   .drawer[open] {
     animation: drawer-in 200ms ease-out;
   }

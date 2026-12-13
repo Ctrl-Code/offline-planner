@@ -8,7 +8,7 @@ Offline-first daily and monthly planner (PWA). No backend: data lives in the bro
 npm install
 npm start         # build, then serve the installable production build on http://localhost:3011
 npm run dev       # dev server on http://localhost:3011 (also bound on 0.0.0.0); no manifest or service worker, so not installable
-npm test          # 165 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
+npm test          # 167 unit tests (dates, time, routes, planner logic, sync engine, undo/redo, delete)
 npm run build     # type check + production build in dist/
 npm run preview   # serve dist/ on port 3011
 ```
@@ -104,7 +104,7 @@ The same dialog lists the backups (including copies kept from unreadable saved d
 
 ## Dev mode
 
-Hidden. Click **Today** 9 times within 3 seconds to toggle it (a notice says "Dev mode on/off"; the flag is kept in localStorage). When on, a small superscript "dev" appears next to the title (not printed) and the Settings sidebar shows **Archive**, whose dialog has **Add sample tasks**. Logic lives in `src/lib/devMode.ts`.
+Hidden. Click **Today** 9 times within 3 seconds to toggle it (a notice says "Dev mode on/off"; the flag is kept in localStorage). When on, a small superscript "dev" appears next to the title (not printed) and the Settings sidebar shows **Archive**, whose dialog has **Add sample tasks**, and a **Test version** number at the bottom (`TEST_VERSION`, raised by hand to check that a change reached the browser). Logic lives in `src/lib/devMode.ts`.
 
 ## Task info
 
@@ -120,3 +120,5 @@ The info button on a task shows its fields and modification log. **Clear log** t
 ## Popups
 
 All popups (notes, task info, delete data, archive, sync, settings, clean-logs confirmation) have no Close button: click outside or press Escape. Shared in `src/components/Modal.tsx`.
+
+The bottom of the settings sidebar shows where the data lives (the linked file's name and last sync, or "This browser only"; browsers do not reveal the file's folder) and, below it, e.g. `Planner 1.0.0 · 4dd37bf · built Dec 13, 2026, 4:29 PM`: app version, git commit and build time (in your locale). A `+` after the commit means the build had uncommitted changes; the commit is omitted when built without git.
