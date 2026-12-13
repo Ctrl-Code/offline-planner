@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type RefObject } from 'react';
 import { addTask, newId, tasksForDay, type Planner } from '../lib/planner';
+import { todayISO } from '../lib/dates';
 import { parseQuickAdd } from '../lib/time';
 import { formatTime, type Flash } from './format';
 import { TaskItem } from './TaskItem';
@@ -25,7 +26,8 @@ export function DayView({ date, planner, disabled, inputRef, flash, update, noti
     // built once: a replayed edit must keep the same id
     const task = { id: newId(), title: parsed.title, time: parsed.time, date, done: false, carriedOver: false, createdAt: Date.now() };
     const at = new Date().toISOString();
-    update((p) => addTask(p, task, at));
+    const today = todayISO();
+    update((p) => addTask(p, task, at, today));
     setText('');
   };
 

@@ -37,8 +37,8 @@ export function ListView({ planner, today, openTask }: Props) {
                   onClick={() => openTask(t)}
                   className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 rounded px-1 py-3 text-left transition-colors hover:bg-surface-container focus-visible:bg-surface-container"
                 >
-                  <span className="w-16 shrink-0 font-mono text-mono-sm tabular-nums text-primary">{t.time && formatTime(t.time)}</span>
-                  <span className={`min-w-0 flex-1 break-words text-body-lg ${t.done ? 'text-on-surface-variant line-through' : ''}`}>
+                  <span className={`w-16 shrink-0 font-mono text-mono-sm tabular-nums ${g.date < today ? 'text-on-surface-variant' : 'text-primary'}`}>{t.time && formatTime(t.time)}</span>
+                  <span className={`min-w-0 flex-1 break-words text-body-lg ${t.done ? 'text-on-surface-variant line-through' : g.date < today ? 'text-on-surface-variant' : ''}`}>
                     {t.title}
                     {t.done && <span className="sr-only"> (done)</span>}
                   </span>

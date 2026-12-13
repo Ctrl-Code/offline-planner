@@ -36,6 +36,19 @@ describe('validatePlanner', () => {
   });
 });
 
+describe('past-date creation', () => {
+  it('addTask pins an unfinished task created on a past day; rollover leaves it', () => {
+    const p = addTask(planner(1, []), task({ id: 'x', date: '2026-12-01' }), '2026-12-11T00:00:00Z', '2026-12-11');
+    expect(p.tasks[0]).toMatchObject({ pinned: true, carriedOver: false });
+    expect(rollover(p, '2026-12-11')).toBe(p);
+  });
+  it('a today task is not pinned and still rolls over once its day passes', () => {
+    const p = addTask(planner(1, []), task({ id: 'x', date: '2026-12-11' }), '2026-12-11T00:00:00Z', '2026-12-11');
+    expect(p.tasks[0].pinned).toBeUndefined();
+    expect(rollover(p, '2026-12-12').tasks[0]).toMatchObject({ date: '2026-12-12', carriedOver: true });
+  });
+});
+
 describe('rollover', () => {
   it('moves only incomplete past tasks, keeping ids', () => {
     const p = planner(1, [

@@ -31,6 +31,12 @@ describe('ListView', () => {
     expect(scroll).toHaveBeenCalledTimes(1);
   });
 
+  it('mutes past tasks only', () => {
+    render(<ListView planner={planner} today={today} openTask={() => {}} />);
+    expect(screen.getByText('past').className).toContain('text-on-surface-variant');
+    expect(screen.getByText('now').className).not.toContain('text-on-surface-variant');
+  });
+
   it('opens the clicked task', () => {
     const openTask = vi.fn();
     render(<ListView planner={planner} today={today} openTask={openTask} />);

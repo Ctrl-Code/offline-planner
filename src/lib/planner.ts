@@ -109,9 +109,13 @@ export function rollover(p: Planner, today: string, at = new Date().toISOString(
 }
 
 // `at` (ISO time) is always passed in: an edit may be replayed later and must log when it was made.
-export const addTask = (p: Planner, task: Task, at: string): Planner => ({
+// With `today`, an unfinished task created on a past day is pinned there (else rollover would carry it to today).
+export const addTask = (p: Planner, task: Task, at: string, today?: string): Planner => ({
   ...p,
-  tasks: [...p.tasks, task.log ? task : withLog(task, { at, action: 'created' })], // a restored task keeps its log
+  tasks: [
+    ...p.tasks,
+    task.log ? task : withLog(today && task.date < today && !task.done ? { ...task, pinned: true } : task, { at, action: 'created' }), // a restored task keeps its log
+  ],
 });
 
 export function patchTask(p: Planner, id: string, patch: Partial<Omit<Task, 'id'>>, at: string): Planner {

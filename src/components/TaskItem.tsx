@@ -25,7 +25,9 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
   const [dateDraft, setDateDraft] = useState<string | null>(null); // date picker open
   const timeSession = useRef(''); // one undo step per opening of the time picker
   const row = useRef<HTMLLIElement>(null);
-  const win = plannerWindow(todayISO()); // dates outside it are archived: never move a task there
+  const today = todayISO();
+  const past = task.date < today; // muted, still >= 4.5:1 (on-surface-variant)
+  const win = plannerWindow(today); // dates outside it are archived: never move a task there
   useEffect(() => {
     if (flash) row.current?.scrollIntoView({ block: 'center' });
   }, [flash]);
@@ -90,7 +92,7 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
         <button
           type="button"
           className={`min-w-0 flex-1 break-words text-left text-body-lg line-through transition-[text-decoration-color,color] ${
-            task.done ? 'text-on-surface-variant decoration-current' : 'decoration-transparent'
+            task.done ? 'text-on-surface-variant decoration-current' : `decoration-transparent ${past ? 'text-on-surface-variant' : ''}`
           }`}
           disabled={disabled}
           title="Edit"
@@ -123,7 +125,7 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
             type="button"
             className={
               task.time
-                ? 'min-h-9 rounded-full bg-surface-container px-2 py-0.5 font-mono text-mono-sm tabular-nums text-primary hover:bg-secondary-container/50 disabled:opacity-40 sm:min-h-0'
+                ? `min-h-9 rounded-full bg-surface-container px-2 py-0.5 font-mono text-mono-sm tabular-nums ${past ? 'text-on-surface-variant' : 'text-primary'} hover:bg-secondary-container/50 disabled:opacity-40 sm:min-h-0`
                 : btn
             }
             disabled={disabled}
