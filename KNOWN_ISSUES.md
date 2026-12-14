@@ -21,7 +21,7 @@
 - Backups live in browser storage only.
 - A task pinned to a past day shows only on that day.
 - Desktop may ask to reconnect the sync file after a restart.
-- No UI/browser tests in the repo.
+- UI tests cover components in jsdom only; no real-browser tests in the repo.
 - `npm audit`: moderate advisories in build tooling (`vite-plugin-pwa` -> `workbox-build`).
 
 ## Never verified
