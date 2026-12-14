@@ -252,7 +252,7 @@ export default function App() {
       {state.info && (
         <div
           role="status"
-          className="mx-auto mt-4 flex w-[calc(100%-3rem)] max-w-[69rem] flex-wrap items-center gap-2 rounded-md bg-secondary-container/40 px-4 py-3 text-body-md print:hidden"
+          className="mx-auto mt-4 flex w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)] max-w-[69rem] flex-wrap items-center gap-2 rounded-md bg-secondary-container/40 px-4 py-3 text-body-md print:hidden"
         >
           <p className="mr-auto">{state.info}</p>
           <button type="button" className="btn" onClick={() => engine.dismissInfo()}>
@@ -263,7 +263,7 @@ export default function App() {
       {(state.localError || sync.kind === 'error' || sync.kind === 'reconnect') && (
         <div
           role="alert"
-          className={`mx-auto mt-4 flex w-[calc(100%-3rem)] max-w-[69rem] flex-wrap items-center gap-2 rounded-md px-4 py-3 text-body-md print:hidden ${
+          className={`mx-auto mt-4 flex w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)] max-w-[69rem] flex-wrap items-center gap-2 rounded-md px-4 py-3 text-body-md print:hidden ${
             sync.kind === 'reconnect' && !state.localError
               ? 'bg-warning-container text-on-warning-container'
               : 'bg-error-container text-on-error-container'
@@ -292,7 +292,7 @@ export default function App() {
         </div>
       )}
 
-      <main className="px-6 py-6">
+      <main className="px-4 py-4 sm:px-6 sm:py-6">
         {!state.ready ? (
           <p className="py-8 text-center text-body-md text-on-surface-variant" role="status">
             Loading…

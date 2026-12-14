@@ -6,8 +6,10 @@ const type = (size, lineHeight, letterSpacing, fontWeight) => [size, { lineHeigh
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   darkMode: 'class',
+  future: { hoverOnlyWhenSupported: true }, // a tap must not leave the hover style behind
   theme: {
     extend: {
+      screens: { touch: { raw: '(pointer: coarse)' } }, // finger-sized targets on any screen width
       colors: Object.fromEntries(
         [
           'primary', 'on-primary', 'surface', 'card', 'card-head', 'surface-container', 'on-surface', 'on-surface-variant',

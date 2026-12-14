@@ -13,9 +13,8 @@ interface Props {
   notify: (message: string) => void;
 }
 
-// Taller on phones, so each is an easy touch target.
 const btn =
-  'inline-flex min-h-9 min-w-9 items-center justify-center gap-1 rounded p-1 text-label-md text-on-surface-variant transition-colors hover:text-primary disabled:opacity-40 sm:min-h-0 sm:min-w-0';
+  'inline-flex items-center justify-center gap-1 rounded p-1 text-label-md text-on-surface-variant transition-colors hover:text-primary disabled:opacity-40 touch:min-h-11 touch:min-w-9';
 
 export function TaskItem({ task, disabled, flash, update, notify }: Props) {
   const [editing, setEditing] = useState(false);
@@ -65,7 +64,7 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
   return (
     <li
       ref={row}
-      className={`flex flex-wrap items-center gap-x-4 gap-y-2 py-4 transition-colors ${flash ? 'bg-secondary-container/50' : ''}`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-2 py-4 transition-colors touch:gap-y-0 touch:py-2 ${flash ? 'bg-secondary-container/50' : ''}`}
     >
       <input
         type="checkbox"
@@ -77,7 +76,7 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
       />
       {editing ? (
         <input
-          className="min-w-0 flex-1 border-b-2 border-primary bg-transparent text-body-lg outline-none"
+          className="min-w-0 flex-1 border-b-2 border-primary bg-transparent text-body-lg outline-none touch:min-h-11"
           value={draft}
           autoFocus
           aria-label="Edit task"
@@ -91,7 +90,7 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
       ) : (
         <button
           type="button"
-          className={`min-w-0 flex-1 break-words text-left text-body-lg line-through transition-[text-decoration-color,color] ${
+          className={`min-w-0 flex-1 break-words text-left text-body-lg touch:min-h-11 touch:py-2.5 line-through transition-[text-decoration-color,color] ${
             task.done ? 'text-on-surface-variant decoration-current' : `decoration-transparent ${past ? 'text-on-surface-variant' : ''}`
           }`}
           disabled={disabled}
@@ -105,7 +104,7 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
         </button>
       )}
       {/* own line on phones, so the title keeps its width */}
-      <span className="flex w-full flex-wrap items-center gap-x-1 gap-y-1 pl-7 sm:w-auto sm:gap-x-3 sm:pl-0">
+      <span className="order-2 flex w-full flex-wrap items-center gap-x-1 gap-y-1 pl-8 sm:order-none sm:w-auto sm:gap-x-3 sm:pl-0 touch:pl-9 sm:touch:pl-0">
         {task.carriedOver && (
           <span className="rounded-full bg-secondary-container px-2 py-0.5 text-label-md text-on-secondary-container">↳ carried over</span>
         )}
@@ -125,7 +124,7 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
             type="button"
             className={
               task.time
-                ? `min-h-9 rounded-full bg-surface-container px-2 py-0.5 font-mono text-mono-sm tabular-nums ${past ? 'text-on-surface-variant' : 'text-primary'} hover:bg-secondary-container/50 disabled:opacity-40 sm:min-h-0`
+                ? `group inline-flex items-center rounded-full disabled:opacity-40 touch:min-h-11 ${past ? 'text-on-surface-variant' : 'text-primary'}`
                 : btn
             }
             disabled={disabled}
@@ -135,7 +134,13 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
             }}
             aria-label={task.time ? `Time ${formatTime(task.time)}, change` : `Set time for ${task.title}`}
           >
-            {task.time ? formatTime(task.time) : '+ time'}
+            {task.time ? (
+              <span className="rounded-full bg-surface-container px-2 py-0.5 font-mono text-mono-sm tabular-nums group-hover:bg-secondary-container/50">
+                {formatTime(task.time)}
+              </span>
+            ) : (
+              '+ time'
+            )}
           </button>
         )}
         {dateDraft !== null ? (
@@ -194,15 +199,16 @@ export function TaskItem({ task, disabled, flash, update, notify }: Props) {
             </button>
           </>
         )}
-        <button
-          type="button"
-          className="grid h-9 w-9 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary sm:h-6 sm:w-6"
-          onClick={() => setInfo(true)}
-          aria-label="Task info"
-        >
-          <Icon name="info" className="h-4 w-4" />
-        </button>
       </span>
+      {/* beside the title on phones, last on wider screens */}
+      <button
+        type="button"
+        className="order-1 grid h-6 w-6 shrink-0 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary sm:order-none touch:h-11 touch:w-11"
+        onClick={() => setInfo(true)}
+        aria-label="Task info"
+      >
+        <Icon name="info" className="h-4 w-4" />
+      </button>
       <TaskInfoDialog
         open={info}
         task={task}

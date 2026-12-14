@@ -26,7 +26,8 @@ export function NoteDialog({ date, planner, disabled, onClose, update }: Props) 
   }, [date]);
 
   return (
-    <Modal dialogRef={ref} onClose={onClose} labelledBy="note-title" className="dialog print:hidden">
+    // At the top on touch screens, so the on-screen keyboard does not cover the text.
+    <Modal dialogRef={ref} onClose={onClose} labelledBy="note-title" className="dialog print:hidden touch:mt-[max(1rem,env(safe-area-inset-top))]">
       <h2 id="note-title" className="font-headline text-title-lg">
         {date && `Notes for ${formatDay(date)}`}
       </h2>
@@ -34,7 +35,7 @@ export function NoteDialog({ date, planner, disabled, onClose, update }: Props) 
         <textarea
           ref={input}
           aria-labelledby="note-title"
-          className="mt-3 h-48 w-full resize-y rounded border border-outline bg-card p-2 text-body-md focus:border-primary"
+          className="mt-3 h-48 w-full resize-y rounded border border-outline bg-card p-2 text-body-md focus:border-primary touch:max-h-[40dvh] touch:text-body-lg"
           placeholder="Write a note…"
           value={planner.notes[date] ?? ''}
           disabled={disabled}

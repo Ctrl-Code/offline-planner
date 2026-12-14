@@ -22,7 +22,7 @@ export function Modal({ dialogRef, onClose, labelledBy, className = 'dialog', ch
       onClick={(e) => e.target === e.currentTarget && !pressedInside.current && onClose()}
       onKeyDown={(e) => e.stopPropagation()} // keep app shortcuts (arrows, N, M, L, T) from firing
     >
-      <div tabIndex={-1} className="p-6 outline-none">
+      <div tabIndex={-1} className="p-4 outline-none sm:p-6">
         {children}
       </div>
     </dialog>

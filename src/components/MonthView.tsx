@@ -43,7 +43,7 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
         type="button"
         onClick={() => goMonth(d)}
         aria-label={`${dir < 0 ? 'Previous' : 'Next'} month with tasks or notes: ${full}, ${parts.join(', ')}`}
-        className="flex min-h-9 items-center gap-1 rounded px-2 text-label-md text-primary hover:bg-card-head"
+        className="flex min-h-9 items-center gap-1 rounded px-2 text-label-md text-primary touch:min-h-11 hover:bg-card-head"
       >
         {dir < 0 && <Icon name="chevronLeft" />}
         <span className="tabular-nums">{[name, ...parts].join(' · ')}</span>
@@ -111,22 +111,22 @@ export function MonthView({ month, today, planner, disabled, flash, update, open
                         type="button"
                         onClick={() => openDay(date)}
                         aria-label={`Open ${label}${counts && `, ${counts} tasks`}`}
-                        className="flex min-h-11 flex-wrap items-center justify-between gap-x-1 border-b border-outline-variant/60 px-1 font-mono text-mono-sm tabular-nums transition-colors hover:bg-secondary-container/40 focus-visible:-outline-offset-2 sm:px-2"
+                        className="flex h-14 shrink-0 flex-col items-start justify-start gap-x-1 border-b border-outline-variant/60 px-1 pt-0.5 font-mono text-mono-sm tabular-nums transition-colors hover:bg-secondary-container/40 focus-visible:-outline-offset-2 sm:h-auto sm:min-h-11 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-2 sm:pt-0"
                       >
-                        <span className={date === today ? 'flex h-6 min-w-6 items-center justify-center rounded-sm bg-primary text-on-primary' : ''}>
+                        <span className={date === today ? 'flex h-5 min-w-5 sm:h-6 sm:min-w-6 items-center justify-center rounded-sm bg-primary text-on-primary' : ''}>
                           {Number(date.slice(8))}
                         </span>
                         {counts && (
-                          <span className="flex items-center gap-1 text-on-surface-variant sm:gap-1.5">
+                          <span className="flex flex-col text-on-surface-variant sm:flex-row sm:items-center sm:gap-1.5">
                             {timed > 0 && (
                               <span className="flex items-center gap-0.5">
-                                <Icon name="clock" className="hidden h-3.5 w-3.5 sm:block" />
+                                <Icon name="clock" className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                                 {timed}
                               </span>
                             )}
                             {untimed > 0 && (
                               <span className="flex items-center gap-0.5">
-                                <Icon name="list" className="hidden h-3.5 w-3.5 sm:block" />
+                                <Icon name="list" className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                                 {untimed}
                               </span>
                             )}

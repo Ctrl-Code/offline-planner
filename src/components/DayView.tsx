@@ -32,15 +32,15 @@ export function DayView({ date, planner, disabled, inputRef, flash, update, noti
   };
 
   return (
-    <section aria-label="Tasks" className="mx-auto max-w-[39rem] pt-2">
-      <form onSubmit={submit} className="mb-2 flex items-center gap-2 border-b-2 border-outline-variant py-4 transition-colors focus-within:border-primary">
+    <section aria-label="Tasks" className="mx-auto max-w-[39rem] sm:pt-2">
+      <form onSubmit={submit} className="mb-2 flex items-center gap-2 border-b-2 border-outline-variant py-4 transition-colors touch:py-1.5 focus-within:border-primary">
         <label htmlFor="quick-add" className="sr-only">
           Add a task (optionally with a time, e.g. "Call Sam 2pm")
         </label>
         <input
           id="quick-add"
           ref={inputRef}
-          className="min-w-0 flex-1 bg-transparent text-body-lg outline-none placeholder:text-on-surface-variant/80"
+          className="min-w-0 flex-1 bg-transparent text-body-lg outline-none touch:min-h-11 placeholder:text-on-surface-variant/80"
           placeholder="Add a task…  (e.g. Call Sam 2pm)"
           autoComplete="off"
           value={text}

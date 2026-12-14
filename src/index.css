@@ -50,6 +50,8 @@
 @layer base {
   body {
     @apply bg-surface font-sans text-on-surface antialiased;
+    /* Installed app: keep clear of the notch and the home bar. */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   :focus-visible {
     outline: 2px solid rgb(var(--primary));
@@ -59,33 +61,38 @@
 
 @layer components {
   .icon-btn {
-    @apply grid h-9 w-9 shrink-0 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface disabled:opacity-35 disabled:hover:bg-transparent sm:h-8 sm:w-8;
+    @apply grid h-9 w-9 shrink-0 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface disabled:opacity-35 disabled:hover:bg-transparent sm:h-8 sm:w-8 touch:h-11 touch:w-9 sm:touch:w-11;
   }
   .btn {
-    @apply min-h-9 rounded border border-outline px-3 py-1.5 text-label-lg text-primary transition-colors hover:bg-secondary-container/40 disabled:opacity-40;
+    @apply min-h-9 rounded border border-outline px-3 py-1.5 text-label-lg text-primary transition-colors hover:bg-secondary-container/40 disabled:opacity-40 touch:min-h-11;
   }
+  /* 16px text on touch: iOS zooms the page into any smaller field. */
   .select {
-    @apply min-h-9 appearance-none rounded border border-outline bg-card bg-[length:1rem] bg-[position:right_0.5rem_center] bg-no-repeat py-1 pl-3 pr-8 text-body-md focus:border-primary;
+    @apply min-h-9 appearance-none rounded border border-outline bg-card bg-[length:1rem] bg-[position:right_0.5rem_center] bg-no-repeat py-1 pl-3 pr-8 text-body-md focus:border-primary touch:min-h-11 touch:text-body-lg;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
   .field {
-    @apply rounded-sm border border-outline bg-card px-1.5 py-0.5 font-mono text-mono-sm focus:border-primary;
+    @apply rounded-sm border border-outline bg-card px-1.5 py-0.5 font-mono text-mono-sm focus:border-primary touch:min-h-11 touch:text-body-lg;
   }
   .dialog {
-    @apply w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-outline-variant/60 bg-card p-0 text-body-md text-on-surface shadow-ambient backdrop:bg-black/40;
+    @apply w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-outline-variant/60 bg-card overscroll-contain p-0 text-body-md text-on-surface shadow-ambient backdrop:bg-black/40;
   }
   .drawer {
-    @apply fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(20rem,100vw)] max-w-none border-l border-outline-variant/60 bg-card p-0 text-body-md text-on-surface shadow-ambient backdrop:bg-black/40;
+    @apply fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(20rem,100vw)] max-w-none overscroll-contain border-l border-outline-variant/60 bg-card p-0 text-body-md text-on-surface shadow-ambient backdrop:bg-black/40;
   }
   /* Full height: clicks on empty drawer space count as inside, and the build line can sit at the bottom. */
   .drawer > div {
     @apply flex min-h-full flex-col;
+    padding-top: max(1.5rem, env(safe-area-inset-top));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
   }
   .drawer[open] {
     animation: drawer-in 200ms ease-out;
   }
   .checkbox {
-    @apply h-4 w-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-outline bg-card bg-center bg-no-repeat checked:border-primary checked:bg-primary disabled:cursor-default disabled:opacity-40;
+    /* ::before widens the tap area to 44px without moving anything. */
+    @apply relative h-4 w-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-outline bg-card bg-center bg-no-repeat checked:border-primary checked:bg-primary disabled:cursor-default disabled:opacity-40 touch:h-5 touch:w-5 touch:before:absolute touch:before:-inset-3 touch:before:content-[''];
   }
   .checkbox:checked {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.5'%3E%3Cpath d='m3 8 3.5 3.5L13 5'/%3E%3C/svg%3E");
@@ -95,6 +102,11 @@
 @media screen {
   .dark .checkbox:checked {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23003352' stroke-width='2.5'%3E%3Cpath d='m3 8 3.5 3.5L13 5'/%3E%3C/svg%3E");
+  }
+}
+@media (pointer: coarse) {
+  html:has(dialog[open]) {
+    overflow: hidden; /* the page must not scroll behind a popup */
   }
 }
 @media (forced-colors: active) {
